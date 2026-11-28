@@ -158,6 +158,17 @@
         <h2 class="step-title">지금 가장 막힌 곳은</h2>
         <p class="step-help">하나만 골라라. 그 자리에 힘을 실어 풀어 준다.</p>
         <div class="concerns" id="concernGrid" role="radiogroup" aria-label="핵심 고민"></div>
+
+        <label class="field field--ask">
+          <span class="field-label">직접 묻고 싶은 질문 <em>선택</em></span>
+          <textarea id="inpQuestion" maxlength="300" rows="3" placeholder="궁금한 것을 한 줄로 적어 보거라 (최대 300자)"></textarea>
+          <span class="field-count"><b id="qCount">0</b>/300</span>
+        </label>
+        <div class="ask-examples" id="askExamples">
+          <button type="button" class="ask-ex" data-ex="올해 안에 좋은 인연을 만날 수 있을까요?">올해 안에 좋은 인연을 만날 수 있을까요?</button>
+          <button type="button" class="ask-ex" data-ex="지금 하려는 일이나 이직이 잘 풀릴까요?">지금 하려는 일이나 이직이 잘 풀릴까요?</button>
+        </div>
+        <p class="hint">비워 두어도 된단다. 적어 두면 결과지 끝에 그 물음에 대한 답을 따로 붙인다.</p>
       </div>
 
     </div>

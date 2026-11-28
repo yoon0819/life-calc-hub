@@ -349,6 +349,13 @@
     return word + (has ? withBatchim : withoutBatchim);
   }
 
+  /* 으로 / 로 */
+  function josaRo(word) {
+    var c = word.charCodeAt(word.length - 1);
+    var jong = (c - 0xAC00) % 28;
+    return word + (jong === 0 || jong === 8 ? '로' : '으로');
+  }
+
   function monthLine(key, m, w) {
     var names = D.GOD_NAME_BY_CONCERN[key], tips = D.GOD_TIP_BY_CONCERN[key];
     var primary = w[m.stemGod] >= w[m.branchGod] ? m.stemGod : m.branchGod;
@@ -622,7 +629,7 @@
     var year = concernYear(c, key);
     var bestText = cd.best.map(function (m) { return m.monthLabel + '(' + m.ganzhiKo + ')'; }).join(' · ');
     year.open = (key === 'money' ? '돈이 가장 크게 들어오는 때는 ' : T.pointLabel + '이 가장 크게 열리는 때는 ') +
-      bestText + '이야. 그 달에 ' + T.purpose + '를 몰아서 걸어라.';
+      bestText + '이야. 그 달에 ' + josa(T.purpose, '을', '를') + ' 몰아서 걸어라.';
     return {
       key: key, tone: tone, index: idx,
       label: D.CONCERNS[key].label, short: D.CONCERNS[key].short,
@@ -636,6 +643,81 @@
         : T.note[tone === 'up' ? 'high' : tone === 'down' ? 'low' : 'mid'],
       year: year,
       months: cd.months, best: cd.best, worst: cd.worst
+    };
+  }
+
+  /* ---------- 직접 물은 말에 대한 답 ---------- */
+  function detectAskIntent(q) {
+    var picked = null, at = -1;
+    Object.keys(D.ASK_INTENT).forEach(function (k) {
+      D.ASK_INTENT[k].forEach(function (w) {
+        var i = q.indexOf(w);
+        if (i >= 0 && (at < 0 || i < at)) { picked = k; at = i; }
+      });
+    });
+    return picked;
+  }
+
+  function directAnswer(c, question, concern) {
+    var q = String(question || '').trim().slice(0, 300);
+    if (!q) return null;
+    var intent = detectAskIntent(q) || concern || 'money';
+    var tone = concernTone(c, intent);
+    var cd = c.concerns[intent];
+    var T = D.CONCERN_THEME[intent];
+    var A = D.ASK_TEXT;
+    var st = STEMS[c.dayStem];
+    var lackM = D.ELEMENTS[c.lackElem];
+    var se = c.input.gender === 'male' ? c.wealth.elem : D.CONTROLLED_BY[c.dayElem];
+    var map = {
+      spouseKo: D.ELEMENTS[se].ko,
+      organ: lackM.organ,
+      lackKo: lackM.ko + '(' + c.lackElem + ')',
+      stemGod: c.year2027.stemGod,
+      branchGod: c.year2027.branchGod
+    };
+    var bestText = cd.best.map(function (m) { return m.monthLabel + '(' + m.ganzhiKo + ')'; }).join(' · ');
+    var strengthLine = c.strength.isStrong
+      ? '기운이 넉넉한 신강의 사주라, 힘을 쓸 곳을 정하면 크게 뻗지만 남으면 스스로를 갉아먹는다.'
+      : '기운을 아껴 써야 하는 신약의 사주라, 무리하면 몸과 사람이 먼저 상한다.';
+
+    var blocks = [
+      {
+        h: '사주가 말하는 것',
+        p: st.image + ' 같은 ' + st.ko + c.dayElem + ' 일간이야. ' + strengthLine +
+          ' 가장 얇은 기운은 ' + lackM.name + '(' + c.lackElem + ')이고, 그 자리는 ' + lackM.organ + '과 ' + lackM.emotion + '으로 먼저 신호를 보낸다.'
+      },
+      {
+        h: '2027 정미년이 말하는 것',
+        p: '丁은 ' + c.year2027.stemGod + ', 未는 ' + josaRo(c.year2027.branchGod) + ' 들어온다. ' +
+          fmt(A.year[intent][tone] || A.year[intent].flat, map) +
+          (c.year2027.clashes.length ? ' 다만 올해 미토가 네 일지와 부딪히니, 급하게 정하는 일은 하루 묵혀라.' : '')
+      },
+      {
+        h: '때와 자리',
+        p: T.pointLabel + '이 가장 크게 열리는 달은 ' + bestText + '이야. 그 달에 ' +
+          josa(T.purpose, '을', '를') + ' 몰아서 걸어라. 반대로 ' + cd.worst.monthLabel + '(' + cd.worst.ganzhiKo + ')은 ' +
+          T.worstLabel + '이라 ' + T.worstAdvice
+      },
+      {
+        h: '그래서 어떻게 할까',
+        p: A.ask[intent] + ' ' + A.todo[intent]
+      }
+    ];
+
+    return {
+      intent: intent,
+      intentLabel: D.CONCERNS[intent].label,
+      tone: tone,
+      verdict: A.verdict[tone],
+      blocks: blocks,
+      basis: [
+        '일간 ' + st.ko + c.dayElem,
+        c.strength.label,
+        c.lackElem + ' ' + lackM.ko + ' 부족',
+        '2027 ' + c.year2027.stemGod + '·' + c.year2027.branchGod,
+        cd.best[0].monthLabel + ' ' + T.bestLabel
+      ]
     };
   }
 
@@ -769,11 +851,13 @@
     buildChart: buildChart,
     concernBlocks: concernBlocks,
     concernProfile: concernProfile,
+    directAnswer: directAnswer,
     concernYear: concernYear,
     concernTone: concernTone,
     concernIndex: concernIndex,
     summaryOf: summaryOf,
     tenGod: tenGod,
+    josaRo: josaRo,
     luckyDays: luckyDays,
     HOUR_REP: HOUR_REP,
     lunarMonthInfo: lunarMonthInfo

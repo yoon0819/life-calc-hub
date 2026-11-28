@@ -11,9 +11,28 @@
     /* 유료 전환 스위치: false = 전 구간 무료 공개 / true = 상세 풀이 잠금 */
     PAYWALL_ENABLED: false,
     PAYWALL_PRODUCT: '무신당 정밀 사주 풀이',
-    PAYWALL_PRICE: '9,900원',
+    PAYWALL_PRICE: '3,900원',
     PAYWALL_NOTE: '정밀 풀이는 정식 오픈 때 열린단다.',
     PAYWALL_URL: '',
+    /* 유료 모드에서 열리는 3단 패키지 */
+    PAYWALL_TIMER_SEC: 600,
+    PAYWALL_PACKAGES: [
+      {
+        id: 'single', tag: '단품', name: '2027 고민 맞춤 정밀 풀이',
+        includes: '내가 고른 고민 하나 — 열두 달 흐름·최고의 달·길일·개운 처방 전체',
+        price: 3900, orig: 9900
+      },
+      {
+        id: 'full', tag: '풀패키지', name: '2027 신년운세 + 12개월 길일 + 평생 대운 + 직답 (3권)',
+        includes: '3권 한 번에 — 신년운세 전체 · 12개월 길일 · 평생 대운 · 직접 물은 말의 직답',
+        price: 9900, orig: 29900, badge: '가장 많이 선택했어요'
+      },
+      {
+        id: 'double', tag: '2권 세트', name: '2027 신년운세 + 12개월 길일 (2권)',
+        includes: '2권 묶음 — 2027 신년운세 전체 · 열두 달 길일 달력',
+        price: 6900, orig: 19900
+      }
+    ],
     ANALYZE_MS: 3600,
     STORE_KEY: 'musindang.input.v1',
     BRAND: '무신당'
@@ -40,7 +59,7 @@
     intent: 'newyear',
     input: {
       name: '', gender: null, calendar: 'solar', isLeap: false,
-      year: '', month: '', day: '', hourIndex: null, hourUnknown: false, concern: null
+      year: '', month: '', day: '', hourIndex: null, hourUnknown: false, concern: null, question: ''
     },
     chart: null,
     selectedMonth: 0
@@ -192,6 +211,23 @@
       cg.appendChild(btn);
     });
 
+    /* 직접 묻고 싶은 질문 (선택) */
+    var qInp = $('#inpQuestion'), qCount = $('#qCount');
+    if (qInp) {
+      qInp.addEventListener('input', function () {
+        if (this.value.length > 300) this.value = this.value.slice(0, 300);
+        state.input.question = this.value.trim();
+        if (qCount) qCount.textContent = this.value.length;
+      });
+      $$('#askExamples .ask-ex').forEach(function (b) {
+        b.addEventListener('click', function () {
+          qInp.value = b.getAttribute('data-ex');
+          qInp.dispatchEvent(new Event('input'));
+          qInp.focus();
+        });
+      });
+    }
+
     /* 이동 */
     $('#btnBack').addEventListener('click', function () {
       if (state.step > 1) goStep(state.step - 1);
@@ -306,7 +342,8 @@
       month: +state.input.month,
       day: +state.input.day,
       hourIndex: state.input.hourUnknown ? null : state.input.hourIndex,
-      concern: state.input.concern || 'money'
+      concern: state.input.concern || 'money',
+      question: String(state.input.question || '').slice(0, 300)
     };
 
     var chart;
@@ -331,7 +368,7 @@
         name: payload.name === '그대' ? '' : payload.name,
         gender: payload.gender, calendar: payload.calendar, isLeap: payload.isLeap,
         year: payload.year, month: payload.month, day: payload.day,
-        hourIndex: payload.hourIndex, concern: state.input.concern
+        hourIndex: payload.hourIndex, concern: state.input.concern, question: payload.question
       });
       if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
     } catch (e) { /* 주소 갱신 실패 무시 */ }
@@ -438,6 +475,7 @@
     var concern = c.input.concern || 'money';
     var cb = E.concernBlocks(c, concern);
     var prof = E.concernProfile(c, concern);
+    var qa = E.directAnswer(c, c.input.question, concern);
     var lack = D.ELEMENTS[c.lackElem];
     var P = D.PRESCRIPTIONS[c.lackElem];
     var bestIdx = prof.best.map(function (b) { return b.idx; });
@@ -528,7 +566,7 @@
       '<section class="section reveal">' +
       '<div class="sec-head"><span class="sec-num">三</span><span class="sec-kicker">2027 정미년 · ' + esc(prof.label) + '</span></div>' +
       '<h2 class="sec-title">' + esc(prof.heroTitle) + '</h2>' +
-      '<p class="sec-desc">丁未年 · ' + name + ' 님의 일간에 丁은 <b>' + y.stemGod + '</b>, 未는 <b>' + y.branchGod + '</b>으로 들어온다.</p>' +
+      '<p class="sec-desc">丁未年 · ' + name + ' 님의 일간에 丁은 <b>' + y.stemGod + '</b>, 未는 <b>' + E.josaRo(y.branchGod) + '</b> 들어온다.</p>' +
       '<div class="card year-card">' +
       '<div class="year-top">' +
       '<div class="gauge">' +
@@ -654,6 +692,22 @@
       '<p>' + currentDaewoonText(c) + '</p></div>' +
       '</section>' +
 
+      /* 八 직접 물은 말 */
+      (qa ?
+        '<section class="section reveal" id="secAsk">' +
+        '<div class="sec-head"><span class="sec-num">八</span><span class="sec-kicker">직접 물은 말</span></div>' +
+        '<h2 class="sec-title">직접 물은 말에 대한 답</h2>' +
+        '<div class="qa">' +
+        '<blockquote class="qa-q">' + esc(c.input.question) + '</blockquote>' +
+        '<p class="qa-verdict">' + qa.verdict + '</p>' +
+        qa.blocks.map(function (b) {
+          return '<div class="qa-block"><h4>' + b.h + '</h4><p>' + b.p + '</p></div>';
+        }).join('') +
+        '<div class="qa-basis">' + qa.basis.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') + '</div>' +
+        '<p class="qa-note">' + esc(qa.intentLabel) + ' 쪽으로 물은 것으로 읽었어. 다른 갈래가 궁금하면 고민을 바꿔 다시 보거라.</p>' +
+        '</div>' +
+        '</section>' : '') +
+
       /* 검증 */
       '<section class="verify" data-verify>' +
       '<button class="verify-btn" type="button"><span>만세력 계산 근거 보기</span><span class="acc-plus">+</span></button>' +
@@ -694,17 +748,23 @@
   function lockHTML(variant, prof) {
     var compact = variant === 'compact';
     var point = prof ? prof.theme.pointLabel : '돈의 문';
+    var priceOpen = E.josaRo(CONFIG.PAYWALL_PRICE) + ' 열기';
     if (compact) {
       return '<div class="gate-lock gate-lock--compact">' +
         '<span class="lock-line">◆ 이 아래는 ' + CONFIG.PAYWALL_PRODUCT + '에서 이어진다</span>' +
-        '<button class="lock-link" data-act="unlock">' + CONFIG.PAYWALL_PRICE + '로 열기 →</button>' +
+        '<button class="lock-link" data-act="unlock">' + priceOpen + ' →</button>' +
         '</div>';
     }
     return '<div class="gate-lock">' +
       '<span class="lock-badge">◆ 정밀 풀이</span>' +
       '<h4>' + CONFIG.PAYWALL_PRODUCT + '</h4>' +
-      '<p>이 아래로 2027년 열두 달의 ' + point + '과 길일, 개운 처방이 이어진다.</p>' +
-      '<button class="btn btn--gold" data-act="unlock"><span>' + CONFIG.PAYWALL_PRICE + '로 열기</span><span class="arrow">→</span></button>' +
+      '<ul class="tease">' +
+      '<li>• 흐름이 확 트이는 최고의 달은 <b>██월</b>이에요</li>' +
+      '<li>• 꼭 잡아야 할 길일은 <b>██월 ██일</b>이에요</li>' +
+      '<li>• 지금 부족한 오행을 채울 개운법은 <b>███</b>이에요</li>' +
+      '</ul>' +
+      '<p class="lock-note">이 아래로 2027년 열두 달의 ' + point + '과 길일, 개운 처방이 이어진다.</p>' +
+      '<button class="btn btn--gold" data-act="unlock"><span>' + priceOpen + '</span><span class="arrow">→</span></button>' +
       '</div>';
   }
 
@@ -771,6 +831,7 @@
         shareResult(c);
       } else if (a === 'unlock') {
         if (CONFIG.PAYWALL_URL) window.open(CONFIG.PAYWALL_URL, '_blank');
+        else if (CONFIG.PAYWALL_ENABLED) openPaySheet();
         else toast(CONFIG.PAYWALL_NOTE);
       }
     });
@@ -785,14 +846,17 @@
     return [String(o.name || '').replace(/\|/g, ''), o.gender || '', o.calendar || 'solar', o.isLeap ? 1 : 0,
       o.year || '', o.month || '', o.day || '',
       (o.hourIndex === null || o.hourIndex === undefined) ? '' : o.hourIndex,
-      o.concern || ''].map(encodeURIComponent).join('|');
+      o.concern || '', o.question || ''].map(encodeURIComponent).join('|');
   }
 
   function decodeInput(s) {
-    var raw;
-    try { raw = decodeURIComponent(s); } catch (e) { raw = s; }
-    var p = raw.split('|');
-    if (p.length < 8) return null;
+    var parts = String(s).split('|');
+    if (parts.length < 8) {
+      try { parts = decodeURIComponent(String(s)).split('|'); } catch (e) { /* 그대로 둔다 */ }
+    }
+    if (parts.length < 8) return null;
+    var dec = function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } };
+    var p = parts.map(dec);
     var year = +p[4], month = +p[5], day = +p[6];
     if (!year || !month || !day) return null;
     return {
@@ -800,7 +864,8 @@
       calendar: p[2] === 'lunar' ? 'lunar' : 'solar', isLeap: p[3] === '1',
       year: year, month: month, day: day,
       hourIndex: (p[7] === '' || p[7] === undefined) ? null : +p[7], hourUnknown: p[7] === '',
-      concern: p[8] || 'money'
+      concern: p[8] || 'money',
+      question: String(p[9] || '').slice(0, 300)
     };
   }
 
@@ -823,6 +888,99 @@
       el.classList.toggle('is-locked', on);
     });
     document.documentElement.setAttribute('data-paywall', on ? 'on' : 'off');
+  }
+
+  /* ============ 유료 모드 · 3단 패키지 시트 ============ */
+  var payTimer = null, paySecLeft = 0, payPicked = 'single';
+
+  function won(n) { return Number(n).toLocaleString('ko-KR'); }
+
+  function buildSheet() {
+    if ($('#paySheet')) return;
+    var pkgs = CONFIG.PAYWALL_PACKAGES.map(function (p) {
+      var off = Math.round((1 - p.price / p.orig) * 100);
+      return '<button type="button" class="pkg" data-pkg="' + p.id + '" aria-pressed="false">' +
+        (p.badge ? '<span class="pkg-badge">' + p.badge + '</span>' : '') +
+        '<span class="pkg-top"><span class="pkg-tag">' + p.tag + '</span><span class="pkg-off">' + off + '% 할인</span></span>' +
+        '<span class="pkg-name">' + p.name + '</span>' +
+        '<span class="pkg-inc">' + p.includes + '</span>' +
+        '<span class="pkg-price"><b>' + won(p.price) + '원</b><s>' + won(p.orig) + '원</s></span>' +
+        '</button>';
+    }).join('');
+
+    var wrap = document.createElement('div');
+    wrap.id = 'paySheet';
+    wrap.className = 'sheet-wrap';
+    wrap.hidden = true;
+    wrap.innerHTML =
+      '<div class="sheet-back" data-sheet-close></div>' +
+      '<div class="sheet" role="dialog" aria-modal="true" aria-label="풀이 패키지 선택">' +
+      '<div class="sheet-grip"></div>' +
+      '<div class="sheet-head">' +
+      '<span class="sheet-timer">특가 마감 <b id="payTimer">--:--</b></span>' +
+      '<button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<h3 class="sheet-title">어디까지 볼까</h3>' +
+      '<p class="sheet-desc">2027 정미년 풀이를 패키지로 골라 보거라. 지금은 특가로 열려 있단다.</p>' +
+      '<div class="pkg-list">' + pkgs + '</div>' +
+      '<div class="sheet-foot">' +
+      '<button class="btn btn--gold" type="button" id="payBtn"><span id="payBtnTxt">결제하기</span><span class="arrow">→</span></button>' +
+      '<p class="sheet-fine">결제·환불 규정은 상품 페이지를 따른다. 이 풀이는 재미·참고용 콘텐츠야.</p>' +
+      '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+
+    wrap.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-sheet-close]')) { closePaySheet(); return; }
+      var pkg = ev.target.closest('[data-pkg]');
+      if (pkg) { pickPkg(pkg.getAttribute('data-pkg')); return; }
+      if (ev.target.closest('#payBtn')) payNow();
+    });
+    document.addEventListener('keydown', function (ev) {
+      var w = $('#paySheet');
+      if (ev.key === 'Escape' && w && !w.hidden) closePaySheet();
+    });
+  }
+
+  function pickPkg(id) {
+    payPicked = id;
+    $$('#paySheet .pkg').forEach(function (b) {
+      var on = b.getAttribute('data-pkg') === id;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var pkg = CONFIG.PAYWALL_PACKAGES.filter(function (p) { return p.id === id; })[0];
+    if (pkg && $('#payBtnTxt')) $('#payBtnTxt').textContent = won(pkg.price) + '원으로 결제하기';
+  }
+
+  function openPaySheet() {
+    buildSheet();
+    var wrap = $('#paySheet');
+    wrap.hidden = false;
+    pickPkg(payPicked);
+    paySecLeft = CONFIG.PAYWALL_TIMER_SEC;
+    tickTimer();
+    clearInterval(payTimer);
+    payTimer = setInterval(tickTimer, 1000);
+  }
+
+  function tickTimer() {
+    var el = $('#payTimer');
+    if (!el) return;
+    var m = Math.floor(paySecLeft / 60), s = paySecLeft % 60;
+    el.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    if (paySecLeft > 0) paySecLeft--;
+  }
+
+  function closePaySheet() {
+    var w = $('#paySheet');
+    if (w) w.hidden = true;
+    clearInterval(payTimer);
+  }
+
+  function payNow() {
+    if (CONFIG.PAYWALL_URL) { window.open(CONFIG.PAYWALL_URL, '_blank'); return; }
+    toast('테스트 모드: 실제 결제는 연결 준비 중입니다');
   }
 
   function animateCharts() {
@@ -883,6 +1041,9 @@
       config: CONFIG,
       state: state,
       setPaywall: function (v) { CONFIG.PAYWALL_ENABLED = !!v; applyPaywall(); },
+      openPaySheet: openPaySheet,
+      closePaySheet: closePaySheet,
+      pickPkg: pickPkg,
       run: function (input) {
         Object.assign(state.input, input);
         runAnalysis();
