@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#08080A">
+<title>무신당 · 2027 정미년 신년운세</title>
+<meta name="description" content="금전줄 터지는 달은 따로 있단다. 만세력으로 절기까지 맞춰 세운 내 사주팔자로 읽는 2027 정미년 신년운세와 금전운.">
+<meta property="og:title" content="무신당 · 2027 정미년 신년운세">
+<meta property="og:description" content="네 사주에 이미 다 비친다. 3분이면 내 사주팔자와 2027년 금전줄이 보인다.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ================= 랜딩 ================= -->
+  <section class="screen screen--landing is-active" id="screenLanding" aria-label="무신당 소개">
+    <div class="landing-media">
+      <img src="assets/persona-4x5.jpg" alt="한복을 입은 무신당 사주 선생님" id="landingPhoto">
+      <div class="landing-veil"></div>
+      <div class="landing-glow" aria-hidden="true"></div>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-seal"><img src="assets/emblem.webp" alt=""></span>
+        <span class="brand-txt">
+          <b>무신당</b>
+          <i>巫信堂 · 만세력 사주</i>
+        </span>
+      </div>
+      <span class="topbar-year">2027 <b>丁未</b></span>
+    </header>
+
+    <div class="landing-copy">
+      <p class="eyebrow"><span class="eyebrow-line"></span>2027 정미년 · 신년운세</p>
+      <h1 class="landing-title">
+        금전줄 터지는 달은<br>따로 있단다.
+        <span class="landing-title-sub">네 사주에 이미 다 비친다.</span>
+      </h1>
+      <p class="landing-desc">절기까지 맞춰 세운 네 사주팔자 여덟 글자.<br>거기서 2027년의 돈과 자리와 인연을 읽어 준다.</p>
+    </div>
+
+    <div class="landing-cta">
+      <button class="btn btn--gold" data-intent="newyear">
+        <span>내 2027년 신년운세 보기</span><span class="arrow">→</span>
+      </button>
+      <button class="btn btn--ghost" data-intent="money">
+        <span>내 금전줄 뚫리는 날 보기</span><span class="arrow">→</span>
+      </button>
+      <div class="trust">
+        <span>절기 기준 만세력</span><i></i><span>사주팔자 8글자</span><i></i><span>3분 완성</span>
+      </div>
+      <button class="last-link" id="btnLast" hidden>지난번에 본 사주 이어 보기</button>
+    </div>
+  </section>
+
+  <!-- ================= 입력 ================= -->
+  <section class="screen screen--form" id="screenForm" aria-label="사주 입력">
+    <header class="form-head">
+      <button class="icon-btn" id="btnBack" aria-label="이전 단계">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="step-meter">
+        <div class="step-label"><span id="stepNow">01</span><em>/ 04</em></div>
+        <div class="step-bar"><i id="stepFill"></i></div>
+      </div>
+      <button class="icon-btn icon-btn--dim" id="btnCloseForm" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <div class="steps" id="steps">
+
+      <!-- step 1 -->
+      <div class="step is-active" data-step="1">
+        <p class="step-kicker">첫째 마디</p>
+        <h2 class="step-title">어떻게 불러 줄까</h2>
+        <p class="step-help">결과지 위에 새겨질 이름이야. 별명도 좋다.</p>
+
+        <label class="field">
+          <span class="field-label">이름 · 별명</span>
+          <input type="text" id="inpName" maxlength="12" placeholder="예) 성윤, 윤" autocomplete="off" inputmode="text">
+        </label>
+
+        <div class="field field--plain">
+          <span class="field-label">성별</span>
+          <div class="choice-row" role="radiogroup" aria-label="성별" id="genderRow">
+            <button class="choice" role="radio" aria-checked="false" data-gender="male">
+              <span class="choice-han">乾</span><span class="choice-txt">남성</span>
+            </button>
+            <button class="choice" role="radio" aria-checked="false" data-gender="female">
+              <span class="choice-han">坤</span><span class="choice-txt">여성</span>
+            </button>
+          </div>
+        </div>
+        <p class="fine">사주는 성별에 따라 대운의 방향이 달라진단다.</p>
+        <p class="step-note"><b>무신당의 말</b>이름은 부를 때마다 사람의 기운을 따라간단다. 좋아하는 이름으로 불러 보거라.</p>
+      </div>
+
+      <!-- step 2 -->
+      <div class="step" data-step="2">
+        <p class="step-kicker">둘째 마디</p>
+        <h2 class="step-title">언제 태어났나</h2>
+        <p class="step-help">양력이면 그대로, 음력이면 양력으로 바꿔 절기에 맞춰 세운다.</p>
+
+        <div class="segmented" id="calRow" role="tablist" aria-label="달력 체계">
+          <button class="seg is-active" role="tab" aria-selected="true" data-cal="solar">양력</button>
+          <button class="seg" role="tab" aria-selected="false" data-cal="lunar">음력</button>
+        </div>
+
+        <label class="switch" id="leapWrap" hidden>
+          <input type="checkbox" id="inpLeap">
+          <span class="switch-box"></span>
+          <span class="switch-txt">윤달(閏月)에 태어났어</span>
+        </label>
+
+        <div class="date-row">
+          <label class="select">
+            <select id="selYear" aria-label="태어난 해"><option value="">해</option></select>
+            <span class="select-unit">년</span>
+          </label>
+          <label class="select">
+            <select id="selMonth" aria-label="태어난 달"><option value="">달</option></select>
+            <span class="select-unit">월</span>
+          </label>
+          <label class="select">
+            <select id="selDay" aria-label="태어난 날"><option value="">날</option></select>
+            <span class="select-unit">일</span>
+          </label>
+        </div>
+
+        <p class="hint" id="dateHint">생일을 모르면 부모님께 여쭤보거라. 하루 차이로 월이 바뀌기도 한다.</p>
+        <p class="hint hint--warn" id="dateWarn" hidden></p>
+        <p class="step-note"><b>무신당의 말</b>하루 차이로 절기가 바뀌면 월주가 통째로 달라진단다. 생일은 정확할수록 좋다.</p>
+      </div>
+
+      <!-- step 3 -->
+      <div class="step" data-step="3">
+        <p class="step-kicker">셋째 마디</p>
+        <h2 class="step-title">몇 시에 태어났나</h2>
+        <p class="step-help">두 시간이 한 시진이야. 모르면 그냥 넘어가도 된다 — 세 기둥으로도 충분히 읽는다.</p>
+
+        <div class="hour-grid" id="hourGrid"></div>
+
+        <button class="choice choice--wide" id="btnNoHour" aria-pressed="false">
+          <span class="choice-txt">태어난 시간을 모른다</span>
+          <span class="choice-sub">시주를 비우고 세 기둥으로 풀이</span>
+        </button>
+        <p class="step-note"><b>무신당의 말</b>시간을 몰라도 여섯 글자로 반은 읽을 수 있단다. 대신 대운의 출발점은 조금 흔들린다.</p>
+      </div>
+
+      <!-- step 4 -->
+      <div class="step" data-step="4">
+        <p class="step-kicker">넷째 마디</p>
+        <h2 class="step-title">지금 가장 막힌 곳은</h2>
+        <p class="step-help">하나만 골라라. 그 자리에 힘을 실어 풀어 준다.</p>
+        <div class="concerns" id="concernGrid" role="radiogroup" aria-label="핵심 고민"></div>
+      </div>
+
+    </div>
+
+    <footer class="form-foot">
+      <button class="btn btn--gold" id="btnNext" disabled>
+        <span id="btnNextTxt">다음</span><span class="arrow">→</span>
+      </button>
+      <p class="foot-fine">입력한 정보는 이 브라우저 밖으로 나가지 않는다.</p>
+    </footer>
+  </section>
+
+  <!-- ================= 분석 ================= -->
+  <section class="screen screen--loading" id="screenLoading" aria-label="사주 분석 중" aria-live="polite">
+    <div class="loading-inner">
+      <div class="loading-seal">
+        <span class="seal-ring"></span>
+        <span class="seal-ring seal-ring--2"></span>
+        <img src="assets/emblem.webp" alt="">
+      </div>
+      <p class="loading-eyebrow">무신당 만세력</p>
+      <h2 class="loading-title" id="loadingTitle">만세력을 펴는 중</h2>
+      <p class="loading-sub" id="loadingSub">생년월일을 절기에 맞춰 맞추고 있단다</p>
+      <div class="loading-bar"><i id="loadingFill"></i></div>
+      <p class="loading-count" id="loadingCount">0%</p>
+    </div>
+  </section>
+
+  <!-- ================= 결과지 ================= -->
+  <section class="screen screen--result" id="screenResult" aria-label="사주 결과지">
+    <div id="resultBody"></div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/lunar.js"></script>
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
