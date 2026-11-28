@@ -149,16 +149,27 @@
     /* 2027 정미년 */
     var year2027 = yearAnalysis(dayStem, isStrong, wealthRatio, outputRatio, powerRatio, dB, hour === null ? null : tB);
 
-    /* 월운 */
-    var months = months2027(dayStem, dB, isStrong);
-    var best = months.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 2)
-      .sort(function (a, b) { return a.monthNo - b.monthNo; });
-    var worst = months.slice().sort(function (a, b) { return a.score - b.score; })[0];
-
-    /* 길일 */
-    best.forEach(function (bm) {
-      bm.luckyDays = luckyDays(bm, dayStem, dB);
-    });
+    /* 월운 — 고민 4가지별로 따로 계산한다 */
+    var ctx = {
+      dayStem: dayStem, dayBranch: dB, dayElem: dayElem, isStrong: isStrong,
+      gender: input.gender, ratio: ratio, year2027: year2027,
+      lackElem: (function () {
+        var min = ELEM_ORDER[0];
+        ELEM_ORDER.forEach(function (e) { if (ratio[e] < ratio[min]) min = e; });
+        return min;
+      })(),
+      topElem: (function () {
+        var max = ELEM_ORDER[0];
+        ELEM_ORDER.forEach(function (e) { if (ratio[e] > ratio[max]) max = e; });
+        return max;
+      })()
+    };
+    var baseMonths = baseMonths2027(dayStem);
+    var concerns = {};
+    D.CONCERN_ORDER.forEach(function (k) { concerns[k] = monthSet(baseMonths, k, ctx); });
+    var months = concerns.money.months;
+    var best = concerns.money.best;
+    var worst = concerns.money.worst;
 
     /* 대운 */
     var daewoon = buildDaewoon(ec, input.gender, sol.y);
@@ -200,6 +211,7 @@
       })(),
       year2027: year2027,
       months: months, best: best, worst: worst,
+      concerns: concerns,
       daewoon: daewoon,
       index: index,
       vessel: vessel,
@@ -240,7 +252,7 @@
   }
 
   /* ---------- 2027 월운 (절기 기준) ---------- */
-  function months2027(dayStem, dayBranch, isStrong) {
+  function baseMonths2027(dayStem) {
     /* 2027 정미년은 입춘부터 2028 입춘 전까지. 절기마다 월건이 바뀐다. */
     var lc = Solar.fromYmd(2027, 2, 10).getLunar().getJieQiTable()['立春'];
     var lcNext = Solar.fromYmd(2028, 2, 10).getLunar().getJieQiTable()['立春'];
@@ -259,41 +271,157 @@
     });
 
     return list.map(function (item, i) {
-      var sGod = tenGod(item.gz.charAt(0), dayStem);
-      var bGod = tenGod(D.BRANCH_STEM[item.gz.charAt(1)], dayStem);
-      var w = { '정재': 22, '편재': 19, '식신': 14, '상관': 10, '정관': 6, '편관': 2, '정인': -5, '편인': -7, '비견': -7, '겁재': -11 };
-      var sc = 52 + w[sGod] + w[bGod] * 0.9;
-      if (isStrong) sc += 4;
-      if (D.CHONG[dayBranch] === item.gz.charAt(1)) sc -= 10;
-      if (D.HE[dayBranch] === item.gz.charAt(1)) sc += 4;
-      if (sGod === '정재' && bGod === '정재') sc += 6;
-      var order = { '정재': 9, '편재': 8, '식신': 7, '상관': 6, '정관': 5, '편관': 4, '정인': 3, '편인': 2, '비견': 1, '겁재': 0 };
-      var primary = order[sGod] >= order[bGod] ? sGod : bGod;
-      var secondary = primary === sGod ? bGod : sGod;
-      var line = (primary === secondary
-        ? D.GOD_NAME[primary] + '이 두 번 겹친 달. '
-        : D.GOD_NAME[secondary] + '과 ' + D.GOD_NAME[primary] + '이 겹친 달. ') + D.GOD_TIP[primary];
+      var sHan = item.gz.charAt(0), bHan = item.gz.charAt(1);
       var monthNo = item.start.m;
       var startTxt = (item.start.y !== 2027 ? item.start.y + '.' : '') + item.start.m + '/' + item.start.d;
       var endTxt = (item.end.y !== item.start.y ? item.end.y + '.' : '') + item.end.m + '/' + item.end.d;
       return {
         idx: i,
         gz: item.gz,
-        ganzhiKo: STEMS[item.gz.charAt(0)].ko + BRANCHES[item.gz.charAt(1)].ko,
+        ganzhiKo: STEMS[sHan].ko + BRANCHES[bHan].ko,
         monthNo: monthNo,
         monthLabel: monthNo + '월',
         year: item.start.y,
         range: startTxt + ' ~ ' + endTxt,
         start: item.start, end: item.end,
-        stemGod: sGod, branchGod: bGod,
-        score: clamp(Math.round(sc), 12, 97),
-        line: line
+        stemGod: tenGod(sHan, dayStem),
+        branchGod: tenGod(D.BRANCH_STEM[bHan], dayStem),
+        stemElem: STEM_ELEM[sHan], branchElem: BRANCH_ELEM[bHan], branch: bHan
       };
     });
   }
 
+  /* ---------- 고민별 월운 가중치 ----------
+     재물=재성·식상, 이직=관성·인성, 연애=배우자성·합, 건강=오행 균형·충 */
+  var W_MONEY = { '정재': 22, '편재': 19, '식신': 14, '상관': 10, '정관': 6, '편관': 2, '정인': -5, '편인': -7, '비견': -7, '겁재': -11 };
+  var W_CAREER = { '정관': 20, '편관': 13, '정인': 11, '편인': 4, '식신': 5, '상관': 2, '정재': 2, '편재': -1, '비견': -5, '겁재': -10 };
+  var W_LOVE_M = { '정재': 20, '편재': 15, '정관': 5, '편관': 2, '식신': 6, '상관': 2, '정인': 4, '편인': -2, '비견': -4, '겁재': -9 };
+  var W_LOVE_F = { '정관': 20, '편관': 14, '정재': 5, '편재': 2, '식신': 6, '상관': 2, '정인': 4, '편인': -2, '비견': -4, '겁재': -9 };
+  var W_HEALTH = { '정인': 8, '편인': 2, '식신': 9, '상관': -2, '정관': -3, '편관': -11, '정재': 5, '편재': -3, '비견': 1, '겁재': -7 };
+
+  function concernWeights(key, gender) {
+    if (key === 'career') return W_CAREER;
+    if (key === 'love') return gender === 'female' ? W_LOVE_F : W_LOVE_M;
+    if (key === 'health') return W_HEALTH;
+    return W_MONEY;
+  }
+
+  function spouseElemOf(ctx) {
+    return ctx.gender === 'male' ? D.CONTROLS[ctx.dayElem] : D.CONTROLLED_BY[ctx.dayElem];
+  }
+
+  function scoreMonth(key, m, ctx, w) {
+    var sc = 52 + w[m.stemGod] + w[m.branchGod] * 0.9;
+    var chong = D.CHONG[ctx.dayBranch] === m.branch;
+    var he = D.HE[ctx.dayBranch] === m.branch;
+    if (key === 'money') {
+      if (ctx.isStrong) sc += 4;
+      if (chong) sc -= 10;
+      if (he) sc += 4;
+      if (m.stemGod === '정재' && m.branchGod === '정재') sc += 6;
+    } else if (key === 'career') {
+      sc += ctx.isStrong ? 3 : -2;
+      if (chong) sc -= 6;
+      if (he) sc += 3;
+      var gwan = m.stemGod === '정관' || m.branchGod === '정관';
+      var inStar = m.stemGod === '정인' || m.branchGod === '정인';
+      if (gwan && inStar) sc += 6;
+    } else if (key === 'love') {
+      if (chong) sc -= 10;
+      if (he) sc += 8;
+      if (m.branch === ctx.dayBranch) sc += 2;
+      if (m.branchElem === spouseElemOf(ctx)) sc += 2;
+    } else {
+      if (m.branchElem === ctx.lackElem) sc += 9;
+      if (m.branchElem === ctx.topElem) sc -= 7;
+      if (m.stemElem === ctx.lackElem) sc += 4;
+      if (m.stemElem === ctx.topElem) sc -= 4;
+      if (chong) sc -= 8;
+      if (he) sc += 2;
+    }
+    return clamp(Math.round(sc), 12, 97);
+  }
+
+  /* 받침에 맞춰 조사 붙이기 */
+  function josa(word, withBatchim, withoutBatchim) {
+    var c = word.charCodeAt(word.length - 1);
+    var has = (c - 0xAC00) % 28 !== 0;
+    return word + (has ? withBatchim : withoutBatchim);
+  }
+
+  function monthLine(key, m, w) {
+    var names = D.GOD_NAME_BY_CONCERN[key], tips = D.GOD_TIP_BY_CONCERN[key];
+    var primary = w[m.stemGod] >= w[m.branchGod] ? m.stemGod : m.branchGod;
+    var secondary = primary === m.stemGod ? m.branchGod : m.stemGod;
+    var n1 = names[primary], n2 = names[secondary];
+    var head;
+    if (primary === secondary) head = josa(n1, '이', '가') + ' 두 번 겹친 달. ';
+    else if (n1 === n2) head = josa(n2, '이', '가') + ' 두 번 겹친 달. ';
+    else head = josa(n2, '과', '와') + ' ' + josa(n1, '이', '가') + ' 겹친 달. ';
+    return head + tips[primary];
+  }
+
+  /* 한 고민에 대한 12개월 세트(점수·문장·최고/주의 달·길일) */
+  function monthSet(baseMonths, key, ctx) {
+    var w = concernWeights(key, ctx.gender);
+    var months = baseMonths.map(function (m) {
+      var o = {};
+      for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k)) o[k] = m[k];
+      o.score = scoreMonth(key, m, ctx, w);
+      o.line = monthLine(key, m, w);
+      return o;
+    });
+    var byScore = months.slice().sort(function (a, b) { return b.score - a.score; });
+    var best = byScore.slice(0, 2).sort(function (a, b) { return a.monthNo - b.monthNo; });
+    var worst = byScore[byScore.length - 1];
+    best.forEach(function (bm) {
+      bm.luckyDays = luckyDays(bm, ctx.dayStem, ctx.dayBranch, key, ctx);
+    });
+    return { key: key, months: months, best: best, worst: worst };
+  }
+
   /* ---------- 길일 ---------- */
-  function luckyDays(month, dayStem, dayBranch) {
+  function dayScore(key, sGod, bGod, ds, db, ctx) {
+    var sc = 0;
+    if (key === 'money') {
+      if (sGod === '정재') sc += 3; if (sGod === '편재') sc += 2;
+      if (bGod === '정재') sc += 2; if (bGod === '편재') sc += 2;
+      if (sGod === '식신' || bGod === '식신') sc += 2;
+      if (sGod === '상관' || bGod === '상관') sc += 1;
+      if (sGod === '겁재' || bGod === '겁재') sc -= 3;
+      if (sGod === '편관' || bGod === '편관') sc -= 1;
+    } else if (key === 'career') {
+      if (sGod === '정관') sc += 3; if (bGod === '정관') sc += 3;
+      if (sGod === '정인') sc += 3; if (bGod === '정인') sc += 2;
+      if (sGod === '편관' || bGod === '편관') sc += 1;
+      if (sGod === '상관' || bGod === '상관') sc += 1;
+      if (sGod === '겁재' || bGod === '겁재') sc -= 3;
+    } else if (key === 'love') {
+      var sp = ctx.gender === 'male' ? ['정재', '편재'] : ['정관', '편관'];
+      if (sp.indexOf(sGod) >= 0) sc += 3;
+      if (sp.indexOf(bGod) >= 0) sc += 2;
+      if (sGod === '식신' || bGod === '식신') sc += 2;
+      if (sGod === '정인' || bGod === '정인') sc += 1;
+      if (sGod === '겁재' || bGod === '겁재') sc -= 3;
+      if (sGod === '상관' || bGod === '상관') sc -= 1;
+      if (D.HE[ctx.dayBranch] === db) sc += 2;
+      if (D.CHONG[ctx.dayBranch] === db) sc -= 5;
+    } else {
+      if (sGod === '정인' || bGod === '정인') sc += 3;
+      if (sGod === '식신' || bGod === '식신') sc += 2;
+      if (sGod === '편관' || bGod === '편관') sc -= 3;
+      if (sGod === '겁재' || bGod === '겁재') sc -= 2;
+      if (sGod === '상관' || bGod === '상관') sc -= 1;
+      if (BRANCH_ELEM[db] === ctx.lackElem) sc += 2;
+    }
+    if (key !== 'love') {
+      if (D.CHONG[ctx.dayBranch] === db) sc -= 4;
+      if (D.HE[ctx.dayBranch] === db) sc += 1;
+    }
+    return sc;
+  }
+
+  function luckyDays(month, dayStem, dayBranch, key, ctx) {
     var out = [];
     var s = new Date(Date.UTC(month.start.y, month.start.m - 1, month.start.d));
     var e = new Date(Date.UTC(month.end.y, month.end.m - 1, month.end.d));
@@ -304,15 +432,7 @@
       var dgz = l.getDayInGanZhi();
       var ds = dgz.charAt(0), db = dgz.charAt(1);
       var sGod = tenGod(ds, dayStem), bGod = tenGod(D.BRANCH_STEM[db], dayStem);
-      var sc = 0;
-      if (sGod === '정재') sc += 3; if (sGod === '편재') sc += 2;
-      if (bGod === '정재') sc += 2; if (bGod === '편재') sc += 2;
-      if (sGod === '식신' || bGod === '식신') sc += 2;
-      if (sGod === '상관' || bGod === '상관') sc += 1;
-      if (sGod === '겁재' || bGod === '겁재') sc -= 3;
-      if (sGod === '편관' || bGod === '편관') sc -= 1;
-      if (D.CHONG[dayBranch] === db) sc -= 4;
-      if (D.HE[dayBranch] === db) sc += 1;
+      var sc = dayScore(key || 'money', sGod, bGod, ds, db, ctx || { dayBranch: dayBranch, gender: 'male', lackElem: null });
       if (sc >= 4) cands.push({ y: y, m: m, d: d, gz: dgz, gzKo: STEMS[ds].ko + BRANCHES[db].ko, weekday: t.getUTCDay(), sc: sc });
     }
     cands.sort(function (a, b) { return b.sc - a.sc; });
@@ -377,6 +497,148 @@
     return { name: '차곡차곡 쌓는 그릇', line: '한 번에 크게보다 오래 쌓을 때 빛나는 사주' };
   }
 
+  /* ---------- 고민별 2027 흐름·지수·프로필 ---------- */
+  function concernTone(c, key) {
+    var y = c.year2027, gods = [y.stemGod, y.branchGod];
+    function has(g) { return gods.indexOf(g) >= 0; }
+    if (key === 'money') return y.tone;
+    if (key === 'career') {
+      if (has('정관') || has('정인')) return 'up';
+      if (has('편관')) return (has('정인') || has('정재')) ? 'up' : 'flat';
+      if (has('겁재') && !has('정관')) return 'down';
+      return 'flat';
+    }
+    if (key === 'love') {
+      var sp = c.input.gender === 'male' ? ['정재', '편재'] : ['정관', '편관'];
+      if (y.clashes.length) return 'down';
+      if (sp.some(has)) return 'up';
+      return 'flat';
+    }
+    if (y.clashes.length || has('편관')) return 'down';
+    if (has('정인') || has('식신') || has('정재')) return 'up';
+    return 'flat';
+  }
+
+  function concernIndex(c, key) {
+    if (key === 'money') return c.index;
+    var tone = concernTone(c, key), idx;
+    if (key === 'career') {
+      var inElem = INV_GEN[c.dayElem], inRatio = c.ratio[inElem];
+      idx = 52 + (c.wealth.powerRatio - 0.16) * 120 + (inRatio - 0.16) * 70;
+      idx += c.strength.isStrong ? 4 : -3;
+      idx += c.year2027.clashes.length ? -3 : 2;
+    } else if (key === 'love') {
+      var se = c.input.gender === 'male' ? c.wealth.elem : D.CONTROLLED_BY[c.dayElem];
+      idx = 52 + (c.ratio[se] - 0.10) * 150;
+      if (D.HE[c.dayBranch] === '未') idx += 5;
+      if (c.year2027.clashes.length) idx -= 9;
+    } else {
+      var dev = 0;
+      ELEM_ORDER.forEach(function (e) { dev += Math.abs(c.ratio[e] - 0.2); });
+      idx = 82 - (dev - 0.30) * 85;
+      idx += c.strength.isStrong ? 2 : -2;
+      idx -= c.year2027.clashes.length ? 6 : 0;
+    }
+    idx += tone === 'up' ? 7 : tone === 'down' ? -6 : 0;
+    return clamp(Math.round(idx), 56, 96);
+  }
+
+  function fmt(tpl, map) {
+    return String(tpl).replace(/\{(\w+)\}/g, function (_, k) { return map[k] != null ? map[k] : ''; });
+  }
+
+  function spouseLineOf(c) {
+    var elem = c.input.gender === 'male' ? c.wealth.elem : D.CONTROLLED_BY[c.dayElem];
+    var r = c.ratio[elem];
+    var text = r > 0.24
+      ? '배우자성(' + D.ELEMENTS[elem].ko + ')이 사주에 넉넉해. 인연이 마르는 사주는 아니야.'
+      : r < 0.1
+        ? '배우자성(' + D.ELEMENTS[elem].ko + ')이 얇아. 스스로 찾아 나서지 않으면 인연이 늦어.'
+        : '배우자성(' + D.ELEMENTS[elem].ko + ')이 적당히 자리해. 때를 만나면 자연스럽게 이어져.';
+    return { elem: elem, ratio: r, text: text };
+  }
+
+  /* 3장 2027 총운 — 고민에 맞는 문·본문·주의 */
+  function concernYear(c, key) {
+    var T = D.CONCERN_THEME[key], y = c.year2027, tone = concernTone(c, key);
+    var se = c.input.gender === 'male' ? c.wealth.elem : D.CONTROLLED_BY[c.dayElem];
+    var map = {
+      stemGod: y.stemGod, branchGod: y.branchGod,
+      spouseKo: D.ELEMENTS[se].ko,
+      organ: D.ELEMENTS[c.lackElem].organ,
+      lackKo: D.ELEMENTS[c.lackElem].ko + '(' + c.lackElem + ')'
+    };
+    if (key === 'money') return { label: T.pointLabel, body: y.money, watch: y.watch, tone: tone };
+    var Y = D.CONCERN_YEAR_2027[key];
+    var gods = [y.stemGod, y.branchGod];
+    var watch = null;
+    Object.keys(Y.watchGod).forEach(function (g) { if (!watch && gods.indexOf(g) >= 0) watch = Y.watchGod[g]; });
+    if (!watch && y.clashes.length) {
+      if (key === 'health') watch = '미토가 네 일지와 부딪혀 허리·소화기가 먼저 반응한다. 큰 병은 아니어도 신호를 무시하면 오래 간다.';
+      if (key === 'love') watch = '미토가 네 일지(배우자 자리)와 부딪힌다. 급하게 정하기보다 서로의 속도를 확인해라.';
+      if (key === 'career') watch = '이 해는 몸과 자리가 함께 흔들린다. 옮길 곳을 정했으면 계약서 조건을 두 번 읽어라.';
+    }
+    return {
+      label: T.pointLabel,
+      body: fmt(Y[tone] || Y.flat, map),
+      watch: fmt(watch || Y.watch, map),
+      tone: tone
+    };
+  }
+
+  /* 결과지 전체가 참조하는 고민별 프로필 */
+  function concernProfile(c, key) {
+    var T = D.CONCERN_THEME[key];
+    var tone = concernTone(c, key);
+    var idx = concernIndex(c, key);
+    var cd = c.concerns[key];
+    var st = STEMS[c.dayStem];
+    var baseSub = st.image + ' 같은 ' + st.ko + c.dayElem + ' 일간 · ' + c.strength.label + '의 사주';
+    var opener, sub, chips;
+
+    if (key === 'money') {
+      opener = c.vessel.line + '. ' + T.heroLines[tone];
+      sub = baseSub + ' · ' + c.vessel.name;
+      chips = [c.vessel.name, c.year2027.title];
+    } else if (key === 'career') {
+      var orgType = c.wealth.powerRatio > 0.22;
+      opener = (orgType
+        ? '관성(官星)이 자리 잡은 사주라 조직의 틀 안에서 인정받는 힘이 있어. '
+        : '관성(官星)이 얇아 내 재량이 보장되는 자리가 맞아. ') + T.heroLines[tone];
+      sub = baseSub + ' · ' + (orgType ? '조직형' : '자율형') + ' · 관성 ' + pct(c.wealth.powerRatio) + '%';
+      chips = [(orgType ? '조직형 사주' : '자율형 사주'), '관성 ' + pct(c.wealth.powerRatio) + '%'];
+    } else if (key === 'love') {
+      var sp = spouseLineOf(c);
+      opener = sp.text + ' ' + T.heroLines[tone];
+      sub = baseSub + ' · 배우자성 ' + D.ELEMENTS[sp.elem].ko + ' ' + pct(sp.ratio) + '%';
+      chips = ['배우자성 ' + D.ELEMENTS[sp.elem].ko + '(' + pct(sp.ratio) + '%)', c.year2027.clashes.length ? '일지 충 있음' : '일지 충 없음'];
+    } else {
+      var lackM = D.ELEMENTS[c.lackElem], topM = D.ELEMENTS[c.topElem];
+      opener = '가장 얇은 기운은 ' + lackM.name + '(' + c.lackElem + ')이야. ' + T.heroLines[tone];
+      sub = baseSub + ' · 얇은 기운 ' + c.lackElem + ' ' + pct(c.ratio[c.lackElem]) + '% · 넘치는 기운 ' + c.topElem + ' ' + pct(c.ratio[c.topElem]) + '%';
+      chips = [lackM.name + ' 기운 보충', topM.name + ' 기운 덜어내기'];
+    }
+
+    var year = concernYear(c, key);
+    var bestText = cd.best.map(function (m) { return m.monthLabel + '(' + m.ganzhiKo + ')'; }).join(' · ');
+    year.open = (key === 'money' ? '돈이 가장 크게 들어오는 때는 ' : T.pointLabel + '이 가장 크게 열리는 때는 ') +
+      bestText + '이야. 그 달에 ' + T.purpose + '를 몰아서 걸어라.';
+    return {
+      key: key, tone: tone, index: idx,
+      label: D.CONCERNS[key].label, short: D.CONCERNS[key].short,
+      title: D.CONCERNS[key].title, kicker: D.CONCERNS[key].kicker,
+      theme: T,
+      heroTitle: key === 'money' ? c.year2027.title : (T.heroTitles[tone] || c.year2027.title),
+      heroSub: sub, heroQuote: opener, chips: chips,
+      indexLabel: T.indexLabel, indexShort: T.indexShort,
+      indexNote: key === 'money'
+        ? T.note[idx >= 80 ? 'high' : idx >= 68 ? 'mid' : 'low']
+        : T.note[tone === 'up' ? 'high' : tone === 'down' ? 'low' : 'mid'],
+      year: year,
+      months: cd.months, best: cd.best, worst: cd.worst
+    };
+  }
+
   /* ---------- 고민별 풀이 ---------- */
   function concernBlocks(chart, key) {
     var st = STEMS[chart.dayStem];
@@ -417,17 +679,7 @@
       var powerLine = chart.wealth.powerRatio > 0.22
         ? '관성(官星)이 사주에 자리 잡고 있어 조직의 틀 안에서 인정받는 힘이 있어.'
         : '관성(官星)이 얇아 조직의 규칙보다 내 재량이 보장되는 자리가 맞아.';
-      var careerMonths = chart.months.slice().sort(function (a, b) {
-        return scoreCareer(b) - scoreCareer(a);
-      }).slice(0, 2).sort(function (a, b) { return a.monthNo - b.monthNo; });
-      function scoreCareer(m) {
-        var s = 0;
-        if (m.stemGod === '정관' || m.branchGod === '정관') s += 3;
-        if (m.stemGod === '정인' || m.branchGod === '정인') s += 2;
-        if (m.stemGod === '상관' || m.branchGod === '상관') s += 1;
-        if (m.stemGod === '편관' || m.branchGod === '편관') s += 1;
-        return s;
-      }
+      var careerMonths = chart.concerns.career.best;
       return {
         title: '이직·진로운',
         kicker: '네가 서 있어야 할 자리',
@@ -448,24 +700,10 @@
     }
 
     if (key === 'love') {
-      var spouseElem = chart.input.gender === 'male' ? chart.wealth.elem : D.CONTROLLED_BY[chart.dayElem];
-      var spouseRatio = chart.ratio[spouseElem];
-      var spouseLine = spouseRatio > 0.24
-        ? '배우자성(' + D.ELEMENTS[spouseElem].ko + ')이 사주에 넉넉해. 인연이 마르는 사주는 아니야.'
-        : spouseRatio < 0.1
-          ? '배우자성(' + D.ELEMENTS[spouseElem].ko + ')이 얇아. 스스로 찾아 나서지 않으면 인연이 늦어.'
-          : '배우자성(' + D.ELEMENTS[spouseElem].ko + ')이 적당히 자리해. 때를 만나면 자연스럽게 이어져.';
+      var sp = spouseLineOf(chart);
+      var spouseLine = sp.text;
       var dayPillar = chart.pillars.day;
-      var loveMonths = chart.months.slice().sort(function (a, b) { return scoreLove(b) - scoreLove(a); }).slice(0, 2);
-      function scoreLove(m) {
-        var s = 0;
-        if (m.stemGod === '정재' || m.branchGod === '정재') s += 3;
-        if (m.stemGod === '정관' || m.branchGod === '정관') s += 3;
-        if (m.stemGod === '편재' || m.branchGod === '편재') s += 2;
-        if (m.stemGod === '식신' || m.branchGod === '식신') s += 1;
-        if (D.HE[chart.dayBranch] === m.gz.charAt(1)) s += 2;
-        return s;
-      }
+      var loveMonths = chart.concerns.love.best;
       return {
         title: '연애·결혼운',
         kicker: '네 사주에 적힌 인연의 모양',
@@ -530,6 +768,10 @@
   window.MD_ENGINE = {
     buildChart: buildChart,
     concernBlocks: concernBlocks,
+    concernProfile: concernProfile,
+    concernYear: concernYear,
+    concernTone: concernTone,
+    concernIndex: concernIndex,
     summaryOf: summaryOf,
     tenGod: tenGod,
     luckyDays: luckyDays,

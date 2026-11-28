@@ -305,7 +305,8 @@
       year: +state.input.year,
       month: +state.input.month,
       day: +state.input.day,
-      hourIndex: state.input.hourUnknown ? null : state.input.hourIndex
+      hourIndex: state.input.hourUnknown ? null : state.input.hourIndex,
+      concern: state.input.concern || 'money'
     };
 
     var chart;
@@ -418,12 +419,12 @@
       '</div>';
   }
 
-  function monthBarHTML(m, best, worst) {
+  function monthBarHTML(m, best, worst, aria) {
     var h = 14 + (m.score - 10) / 87 * 86;
     var cls = 'bar-col';
     if (best.indexOf(m.idx) >= 0) cls += ' is-best';
     if (m.idx === worst.idx) cls += ' is-worst';
-    return '<div class="' + cls + '" data-month="' + m.idx + '" role="button" tabindex="0" aria-label="' + m.monthLabel + ' ' + m.ganzhiKo + '월 재물 흐름 ' + m.score + '점">' +
+    return '<div class="' + cls + '" data-month="' + m.idx + '" role="button" tabindex="0" aria-label="' + m.monthLabel + ' ' + m.ganzhiKo + '월 ' + (aria || '재물') + ' ' + m.score + '점">' +
       '<span class="bar-val">' + m.score + '</span>' +
       '<i class="bar" data-h="' + h.toFixed(1) + '"></i>' +
       '</div>';
@@ -434,13 +435,12 @@
     var name = esc(c.input.name);
     var st = D.STEMS[c.dayStem];
     var y = c.year2027;
-    var sum = E.summaryOf(c);
     var concern = c.input.concern || 'money';
     var cb = E.concernBlocks(c, concern);
+    var prof = E.concernProfile(c, concern);
     var lack = D.ELEMENTS[c.lackElem];
     var P = D.PRESCRIPTIONS[c.lackElem];
-    var bestIdx = c.best.map(function (b) { return b.idx; });
-    var bestMonths = c.best.map(function (b) { return b.monthLabel; });
+    var bestIdx = prof.best.map(function (b) { return b.idx; });
 
     var others = D.CONCERN_ORDER.filter(function (k) { return k !== concern; }).map(function (k) {
       var ob = E.concernBlocks(c, k);
@@ -457,14 +457,24 @@
       '<button class="res-link" data-act="restart">처음부터</button>' +
       '</header>' +
 
+      /* 고른 고민 표식 */
+      '<div class="res-concern">' +
+      '<span class="res-concern-k">고른 고민</span>' +
+      '<b>' + esc(prof.label) + '</b>' +
+      '<em>' + esc(prof.theme.sectionKicker) + ' · ' + esc(prof.indexLabel) + '</em>' +
+      '</div>' +
+
       /* hero */
       '<section class="hero">' +
-      '<p class="hero-eyebrow">' + name + ' 님의 2027 정미년</p>' +
-      '<h1 class="hero-title">' + y.title + '</h1>' +
-      '<p class="hero-sub">' + st.image + ' 같은 ' + st.ko + c.dayElem + ' 일간 · ' + c.strength.label + '의 사주 · ' + c.vessel.name + '</p>' +
-      '<div class="chips">' + sum.tags.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') + '</div>' +
-      '<div class="hero-quote">' + name + ' 님, ' + esc(c.vessel.line) + '. ' +
-      (y.tone === 'up' ? '올해는 그 그릇에 물이 드는 해란다.' : '올해는 그릇을 닦고 다지는 해란다.') + '</div>' +
+      '<p class="hero-eyebrow">' + name + ' 님의 2027 정미년 · <b class="eyebrow-key">' + esc(prof.title) + '</b></p>' +
+      '<h1 class="hero-title">' + esc(prof.heroTitle) + '</h1>' +
+      '<p class="hero-sub">' + esc(prof.heroSub) + '</p>' +
+      '<div class="chips">' +
+      '<span class="chip chip--key">고른 고민 · ' + esc(prof.label) + '</span>' +
+      '<span class="chip">' + esc(prof.indexLabel) + ' <b>' + prof.index + '</b>점</span>' +
+      prof.chips.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') +
+      '</div>' +
+      '<div class="hero-quote">' + name + ' 님, ' + esc(prof.heroQuote) + '</div>' +
       '</section>' +
 
       /* 一 사주 원국 */
@@ -516,30 +526,30 @@
 
       /* 三 2027 총운 */
       '<section class="section reveal">' +
-      '<div class="sec-head"><span class="sec-num">三</span><span class="sec-kicker">2027 정미년 총운</span></div>' +
-      '<h2 class="sec-title">' + y.title + '</h2>' +
-      '<p class="sec-desc">丁未年 · ' + c.input.name + ' 님의 일간에 丁은 <b>' + y.stemGod + '</b>, 未는 <b>' + y.branchGod + '</b>으로 들어온다.</p>' +
+      '<div class="sec-head"><span class="sec-num">三</span><span class="sec-kicker">2027 정미년 · ' + esc(prof.label) + '</span></div>' +
+      '<h2 class="sec-title">' + esc(prof.heroTitle) + '</h2>' +
+      '<p class="sec-desc">丁未年 · ' + name + ' 님의 일간에 丁은 <b>' + y.stemGod + '</b>, 未는 <b>' + y.branchGod + '</b>으로 들어온다.</p>' +
       '<div class="card year-card">' +
       '<div class="year-top">' +
       '<div class="gauge">' +
       '<svg viewBox="0 0 76 76"><defs><linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">' +
       '<stop offset="0%" stop-color="#f2dfb4"/><stop offset="100%" stop-color="#9c7a35"/></linearGradient></defs>' +
       '<circle class="track" cx="38" cy="38" r="32"/>' +
-      '<circle class="val" cx="38" cy="38" r="32" stroke-dasharray="201" stroke-dashoffset="201" data-off="' + (201 - 201 * c.index / 100).toFixed(1) + '"/>' +
+      '<circle class="val" cx="38" cy="38" r="32" stroke-dasharray="201" stroke-dashoffset="201" data-off="' + (201 - 201 * prof.index / 100).toFixed(1) + '"/>' +
       '</svg>' +
-      '<div class="gauge-txt"><b>' + c.index + '</b><span>재물 지수</span></div>' +
+      '<div class="gauge-txt"><b>' + prof.index + '</b><span>' + esc(prof.indexShort) + '</span></div>' +
       '</div>' +
       '<div class="year-main">' +
       '<div class="year-label">2027 · 丁未</div>' +
-      '<div class="year-title">' + y.title + '</div>' +
+      '<div class="year-title">' + esc(prof.heroTitle) + '</div>' +
       '<div class="year-gods">' +
       '<span class="god-badge ' + godClass(y.stemGod) + '">天干 ' + y.stemGod + '</span>' +
       '<span class="god-badge ' + godClass(y.branchGod) + '">地支 ' + y.branchGod + '</span>' +
       '</div></div></div>' +
-      '<div class="year-body">' + y.summary + '</div>' +
+      '<div class="year-body">' + prof.year.body + '</div>' +
       '<div class="year-split">' +
-      '<div class="year-item"><h4>돈의 문</h4><p>' + y.money + '</p></div>' +
-      '<div class="year-item year-item--warn"><h4>조심할 것</h4><p>' + y.watch + '</p></div>' +
+      '<div class="year-item"><h4>' + esc(prof.year.label) + '</h4><p>' + prof.year.open + '</p></div>' +
+      '<div class="year-item year-item--warn"><h4>조심할 것</h4><p>' + prof.year.watch + '</p></div>' +
       '</div></div>' +
       '</section>' +
 
@@ -553,47 +563,48 @@
           ? '<ul>' + b.list.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>'
           : '<p>' + b.p + '</p>';
         if (i === cb.blocks.length - 1) {
-          return '<div class="block gate" data-gate="premium"><div class="gate-inner"><h4>' + b.h + '</h4>' + body + '</div>' + lockHTML('compact') + '</div>';
+          return '<div class="block gate" data-gate="premium"><div class="gate-inner"><h4>' + b.h + '</h4>' + body + '</div>' + lockHTML('compact', prof) + '</div>';
         }
         return '<div class="block"><h4>' + b.h + '</h4>' + body + '</div>';
       }).join('') + '</div>' +
+      '<p class="acc-hint">다른 고민으로 본 2027년도 접어 두었어. 눌러서 펼쳐 보거라.</p>' +
       '<div class="accordion">' + others + '</div>' +
       '</section>' +
 
-      /* 五 금전운 */
+      /* 五 고민별 월운 */
       '<section class="section gate reveal" id="secMoney" data-gate="premium">' +
       '<div class="gate-inner">' +
-      '<div class="sec-head"><span class="sec-num">五</span><span class="sec-kicker">금전줄</span></div>' +
-      '<h2 class="sec-title">돈이 터지는 달, 새는 달</h2>' +
-      '<p class="sec-desc">2027 정미년 열두 달을 절기로 나눠 재물의 문이 열리는 때를 짚었어. 막대를 누르면 그 달의 문이 열린다.</p>' +
+      '<div class="sec-head"><span class="sec-num">五</span><span class="sec-kicker">' + esc(prof.theme.sectionKicker) + '</span></div>' +
+      '<h2 class="sec-title">' + esc(prof.theme.sectionTitle) + '</h2>' +
+      '<p class="sec-desc">' + esc(prof.theme.sectionDesc) + '</p>' +
       '<div class="money-head">' +
-      '<div><div class="money-index">' + c.index + '<small>/100</small></div>' +
-      '<div class="money-index-cap">2027 재물 지수</div></div>' +
-      '<p class="money-note">' + (c.index >= 80 ? '들어오는 문이 크게 열리는 해야.' : c.index >= 68 ? '만들면 붙고, 새면 빠지는 해야.' : '크게 벌이기보다 지키는 쪽에 힘을 실어야 해.') + '</p>' +
+      '<div><div class="money-index">' + prof.index + '<small>/100</small></div>' +
+      '<div class="money-index-cap">' + esc(prof.indexLabel) + '</div></div>' +
+      '<p class="money-note">' + esc(prof.indexNote) + '</p>' +
       '</div>' +
-      '<div class="chart" id="moneyChart">' + c.months.map(function (m) { return monthBarHTML(m, bestIdx, c.worst); }).join('') + '</div>' +
-      '<div class="bar-x">' + c.months.map(function (m) {
-        var cls = bestIdx.indexOf(m.idx) >= 0 ? 'is-best' : (m.idx === c.worst.idx ? 'is-worst' : '');
+      '<div class="chart" id="moneyChart">' + prof.months.map(function (m) { return monthBarHTML(m, bestIdx, prof.worst, prof.theme.chartAria); }).join('') + '</div>' +
+      '<div class="bar-x">' + prof.months.map(function (m) {
+        var cls = bestIdx.indexOf(m.idx) >= 0 ? 'is-best' : (m.idx === prof.worst.idx ? 'is-worst' : '');
         return '<span class="' + cls + '">' + m.monthNo + '</span>';
       }).join('') + '</div>' +
-      '<p class="chart-hint">숫자는 그 달의 재물 지수(12~97)야. 마지막 1은 2028년 1월 계축월.</p>' +
+      '<p class="chart-hint">' + esc(prof.theme.chartHint) + '</p>' +
       '<div class="month-detail" id="monthDetail" hidden></div>' +
-      '<div class="best-grid">' + c.best.map(function (m) {
+      '<div class="best-grid">' + prof.best.map(function (m) {
         return '<div class="best-card">' +
-          '<div class="best-top"><b>' + m.monthLabel + ' ' + m.ganzhiKo + '</b><em>최고의 달</em></div>' +
+          '<div class="best-top"><b>' + m.monthLabel + ' ' + m.ganzhiKo + '</b><em>' + esc(prof.theme.bestLabel) + '</em></div>' +
           '<div class="best-range">' + m.range + ' · ' + m.score + '점</div>' +
           '<p class="best-line">' + m.line + '</p>' +
-          '<div class="lucky-title">이 달에 돈이 붙는 날</div>' +
+          '<div class="lucky-title">' + esc(prof.theme.luckyTitle) + '</div>' +
           '<div class="lucky-list">' + (m.luckyDays || []).map(function (d) {
             return '<span class="lucky">' + d.text + ' <i>' + d.gz + '일</i></span>';
           }).join('') + '</div>' +
           '</div>';
       }).join('') + '</div>' +
       '<div class="worst-card">' +
-      '<b>' + c.worst.monthLabel + ' ' + c.worst.ganzhiKo + ' — 새는 달</b>' +
-      '<p>' + c.worst.line + ' 이 달엔 큰 결제·보증·투자를 미루고, 나가는 돈만 세어 보거라. ' + (c.worst.score < 40 ? '특히 충동적인 지출이 크게 새는 때야.' : '') + '</p>' +
+      '<b>' + prof.worst.monthLabel + ' ' + prof.worst.ganzhiKo + ' — ' + esc(prof.theme.worstLabel) + '</b>' +
+      '<p>' + prof.worst.line + ' ' + esc(prof.theme.worstAdvice) + (prof.worst.score < 40 ? ' 이 해에서 가장 기운이 빠지는 달이니 달력에 먼저 표시해 두어라.' : '') + '</p>' +
       '</div>' +
-      '</div>' + lockHTML() +
+      '</div>' + lockHTML('', prof) +
       '</section>' +
 
       /* 六 개운 */
@@ -621,7 +632,7 @@
       '<div class="card" style="margin-top:14px;padding:14px 16px">' +
       '<div class="card-t">생활 처방</div><p>' + lack.habit + ' — 이 하나만 3개월 해 보거라. 사주는 크게 바꾸지 못해도 기운은 채울 수 있단다.</p>' +
       '</div>' +
-      '</div>' + lockHTML('compact') +
+      '</div>' + lockHTML('compact', prof) +
       '</section>' +
 
       /* 七 대운 */
@@ -674,14 +685,15 @@
     $('#resultBody').innerHTML = html;
 
     /* 인터랙션 연결 */
-    bindResult(c);
+    bindResult(c, prof);
     applyPaywall();
     animateCharts();
     observeReveal();
   }
 
-  function lockHTML(variant) {
+  function lockHTML(variant, prof) {
     var compact = variant === 'compact';
+    var point = prof ? prof.theme.pointLabel : '돈의 문';
     if (compact) {
       return '<div class="gate-lock gate-lock--compact">' +
         '<span class="lock-line">◆ 이 아래는 ' + CONFIG.PAYWALL_PRODUCT + '에서 이어진다</span>' +
@@ -691,7 +703,7 @@
     return '<div class="gate-lock">' +
       '<span class="lock-badge">◆ 정밀 풀이</span>' +
       '<h4>' + CONFIG.PAYWALL_PRODUCT + '</h4>' +
-      '<p>이 아래로 2027년 열두 달의 돈의 문과 길일, 개운 처방이 이어진다.</p>' +
+      '<p>이 아래로 2027년 열두 달의 ' + point + '과 길일, 개운 처방이 이어진다.</p>' +
       '<button class="btn btn--gold" data-act="unlock"><span>' + CONFIG.PAYWALL_PRICE + '로 열기</span><span class="arrow">→</span></button>' +
       '</div>';
   }
@@ -727,7 +739,7 @@
   }
 
   /* ============ 결과지 인터랙션 ============ */
-  function bindResult(c) {
+  function bindResult(c, prof) {
     var body = $('#resultBody');
 
     body.addEventListener('click', function (ev) {
@@ -742,10 +754,10 @@
         var idx = +bar.getAttribute('data-month');
         state.selectedMonth = idx;
         $$('#moneyChart .bar-col').forEach(function (b) { b.classList.toggle('is-on', b === bar); });
-        var isBest = c.best.some(function (b) { return b.idx === idx; });
+        var isBest = prof.best.some(function (b) { return b.idx === idx; });
         var md = $('#monthDetail');
         md.hidden = false;
-        md.innerHTML = monthDetailHTML(c.months[idx], isBest);
+        md.innerHTML = monthDetailHTML(prof.months[idx], isBest);
         return;
       }
 
@@ -764,7 +776,7 @@
     });
 
     /* 기본 선택 달 표시 */
-    var firstBest = c.best[0].idx;
+    var firstBest = prof.best[0].idx;
     var el = $('#moneyChart .bar-col[data-month="' + firstBest + '"]');
     if (el) el.classList.add('is-on');
   }

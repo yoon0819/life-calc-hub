@@ -531,6 +531,24 @@ b, strong { font-weight: 600; }
 .res-top .brand-seal { width: 30px; height: 30px; }
 .res-link { font-size: 11.5px; color: var(--paper-3); border-bottom: 1px solid rgba(246, 240, 228, .16); padding-bottom: 2px; }
 
+/* 고민 표식 */
+.res-concern {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 0 var(--pad) 2px; padding: 8px 13px;
+  border: 1px solid rgba(217, 183, 111, .22); border-radius: 999px;
+  background: rgba(217, 183, 111, .06);
+}
+.res-concern-k { font-size: 9.5px; letter-spacing: .18em; color: var(--paper-4); }
+.res-concern b { font-family: var(--serif); font-size: 13px; color: var(--gold-2); }
+.res-concern em { font-style: normal; font-size: 10px; color: var(--paper-4); letter-spacing: .02em; }
+.chip--key {
+  color: #0b0a0c; font-weight: 600; border-color: transparent;
+  background: linear-gradient(100deg, var(--gold-3), var(--gold-2));
+}
+.chip b { font-family: var(--serif); font-size: 12px; }
+.eyebrow-key { color: var(--gold-2); font-weight: 600; letter-spacing: .04em; }
+.acc-hint { font-size: 11px; color: var(--paper-4); margin: 20px 0 0; letter-spacing: .02em; }
+
 /* hero */
 .hero { padding: 20px var(--pad) 8px; position: relative; }
 .hero-eyebrow { font-size: 11px; letter-spacing: .18em; color: var(--gold-3); margin-bottom: 14px; }
