@@ -578,6 +578,9 @@ b, strong { font-weight: 600; }
 .qa-block { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line-2); }
 .qa-block h4 { margin: 0 0 7px; font-size: 11.5px; letter-spacing: .08em; color: var(--gold); font-weight: 400; }
 .qa-block p { font-size: 12.8px; line-height: 1.82; color: var(--paper-2); }
+.qa-block ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.qa-block li { position: relative; padding-left: 16px; font-size: 12.5px; line-height: 1.76; color: var(--paper-2); }
+.qa-block li::before { content: "·"; position: absolute; left: 4px; top: 0; color: var(--gold-3); }
 .qa-basis { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 .qa-note { font-size: 10.5px; line-height: 1.6; color: var(--paper-4); margin-top: 12px; }
 

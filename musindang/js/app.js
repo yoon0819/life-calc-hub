@@ -695,16 +695,22 @@
       /* 八 직접 물은 말 */
       (qa ?
         '<section class="section reveal" id="secAsk">' +
-        '<div class="sec-head"><span class="sec-num">八</span><span class="sec-kicker">직접 물은 말</span></div>' +
+        '<div class="sec-head"><span class="sec-num">八</span><span class="sec-kicker">직접 물은 말 · ' + esc(qa.topicLabel) + '</span></div>' +
         '<h2 class="sec-title">직접 물은 말에 대한 답</h2>' +
         '<div class="qa">' +
         '<blockquote class="qa-q">' + esc(c.input.question) + '</blockquote>' +
-        '<p class="qa-verdict">' + qa.verdict + '</p>' +
+        '<p class="qa-verdict">' + qa.lead + '</p>' +
         qa.blocks.map(function (b) {
-          return '<div class="qa-block"><h4>' + b.h + '</h4><p>' + b.p + '</p></div>';
+          var body = (b.p ? '<p>' + b.p + '</p>' : '') +
+            (b.list ? '<ul>' + b.list.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' : '');
+          return '<div class="qa-block"><h4>' + b.h + '</h4>' + body + '</div>';
         }).join('') +
-        '<div class="qa-basis">' + qa.basis.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') + '</div>' +
-        '<p class="qa-note">' + esc(qa.intentLabel) + ' 쪽으로 물은 것으로 읽었어. 다른 갈래가 궁금하면 고민을 바꿔 다시 보거라.</p>' +
+        '<div class="qa-basis">' +
+        '<span class="chip chip--key">' + esc(qa.topicLabel) + '</span>' +
+        '<span class="chip">' + esc(qa.formLabel) + '</span>' +
+        qa.basis.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') +
+        '</div>' +
+        '<p class="qa-note">' + esc(qa.note) + '</p>' +
         '</div>' +
         '</section>' : '') +
 

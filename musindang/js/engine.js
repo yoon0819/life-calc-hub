@@ -167,6 +167,8 @@
     var baseMonths = baseMonths2027(dayStem);
     var concerns = {};
     D.CONCERN_ORDER.forEach(function (k) { concerns[k] = monthSet(baseMonths, k, ctx); });
+    /* 직접 질문 전용 갈래 — 결과지 4고민과 따로 계산한다 */
+    EXTRA_CONCERNS.forEach(function (k) { concerns[k] = monthSet(baseMonths, k, ctx); });
     var months = concerns.money.months;
     var best = concerns.money.best;
     var worst = concerns.money.worst;
@@ -212,6 +214,7 @@
       year2027: year2027,
       months: months, best: best, worst: worst,
       concerns: concerns,
+      baseMonths: baseMonths,
       daewoon: daewoon,
       index: index,
       vessel: vessel,
@@ -298,8 +301,25 @@
   var W_LOVE_M = { '정재': 20, '편재': 15, '정관': 5, '편관': 2, '식신': 6, '상관': 2, '정인': 4, '편인': -2, '비견': -4, '겁재': -9 };
   var W_LOVE_F = { '정관': 20, '편관': 14, '정재': 5, '편재': 2, '식신': 6, '상관': 2, '정인': 4, '편인': -2, '비견': -4, '겁재': -9 };
   var W_HEALTH = { '정인': 8, '편인': 2, '식신': 9, '상관': -2, '정관': -3, '편관': -11, '정재': 5, '편재': -3, '비견': 1, '겁재': -7 };
+  /* 직접 질문 전용: 시험은 인성·관성, 새 판은 식상·재성 */
+  var W_EXAM = { '정인': 20, '편인': 14, '정관': 16, '편관': 6, '식신': 7, '상관': 2, '정재': 2, '편재': -2, '비견': -4, '겁재': -8 };
+  var W_VENTURE = { '식신': 18, '상관': 16, '편재': 20, '정재': 8, '편관': 4, '정관': -3, '정인': -2, '편인': -4, '비견': 2, '겁재': -8 };
+  /* 일반 고민: 어느 한 갈래로 치우치지 않는 균형 */
+  var W_GENERAL = { '정인': 9, '편인': 1, '식신': 9, '상관': 1, '정재': 7, '편재': 2, '정관': 5, '편관': -7, '비견': 1, '겁재': -7 };
+
+  var EXTRA_CONCERNS = ['exam', 'venture', 'general'];
+
+  /* 추가 갈래는 기존 고민의 점수 계산 방식을 빌려 쓴다 */
+  function baseKeyOf(key) {
+    if (key === 'exam') return 'career';
+    if (key === 'venture' || key === 'general') return 'money';
+    return key;
+  }
 
   function concernWeights(key, gender) {
+    if (key === 'exam') return W_EXAM;
+    if (key === 'venture') return W_VENTURE;
+    if (key === 'general') return W_GENERAL;
     if (key === 'career') return W_CAREER;
     if (key === 'love') return gender === 'female' ? W_LOVE_F : W_LOVE_M;
     if (key === 'health') return W_HEALTH;
@@ -314,6 +334,7 @@
     var sc = 52 + w[m.stemGod] + w[m.branchGod] * 0.9;
     var chong = D.CHONG[ctx.dayBranch] === m.branch;
     var he = D.HE[ctx.dayBranch] === m.branch;
+    key = baseKeyOf(key);
     if (key === 'money') {
       if (ctx.isStrong) sc += 4;
       if (chong) sc -= 10;
@@ -390,6 +411,7 @@
   /* ---------- 길일 ---------- */
   function dayScore(key, sGod, bGod, ds, db, ctx) {
     var sc = 0;
+    key = baseKeyOf(key);
     if (key === 'money') {
       if (sGod === '정재') sc += 3; if (sGod === '편재') sc += 2;
       if (bGod === '정재') sc += 2; if (bGod === '편재') sc += 2;
@@ -646,78 +668,185 @@
     };
   }
 
-  /* ---------- 직접 물은 말에 대한 답 ---------- */
-  function detectAskIntent(q) {
-    var picked = null, at = -1;
-    Object.keys(D.ASK_INTENT).forEach(function (k) {
-      D.ASK_INTENT[k].forEach(function (w) {
-        var i = q.indexOf(w);
-        if (i >= 0 && (at < 0 || i < at)) { picked = k; at = i; }
-      });
+  /* ---------- 직접 물은 말에 대한 답 ----------
+     질문을 갈래(무엇을 물었나)와 어조(어떻게 물었나)로 나눠 읽고,
+     갈래마다 다른 사주 근거·달·행동을 붙인다. */
+  var TOPIC_CHART = {
+    quit_venture: 'venture',
+    job_move: 'career',
+    money_invest: 'money',
+    love_rel: 'love',
+    exam_study: 'exam',
+    health_care: 'health',
+    general: 'general'
+  };
+
+  function detectAskTopic(q) {
+    var best = null;
+    Object.keys(D.ASK_TOPIC).forEach(function (k) {
+      var words = D.ASK_TOPIC[k].keywords;
+      var score = 0, first = -1;
+      for (var i = 0; i < words.length; i++) {
+        var at = q.indexOf(words[i]);
+        if (at < 0) continue;
+        score += words[i].length >= 3 ? 3 : 2;
+        if (first < 0 || at < first) first = at;
+      }
+      if (!score) return;
+      if (!best || score > best.score || (score === best.score && first < best.first)) {
+        best = { topic: k, score: score, first: first };
+      }
     });
-    return picked;
+    return best ? best.topic : 'general';
+  }
+
+  function detectAskForm(q) {
+    var F = D.ASK_FORM;
+    function has(list) {
+      for (var i = 0; i < list.length; i++) if (q.indexOf(list[i]) >= 0) return true;
+      return false;
+    }
+    if (has(F.choice.patterns)) return 'choice';
+    if (has(F.timing.strong)) return 'timing';
+    if (has(F.possibility.patterns)) return 'possibility';
+    if (has(F.timing.patterns)) return 'timing';
+    return 'advice';
   }
 
   function directAnswer(c, question, concern) {
     var q = String(question || '').trim().slice(0, 300);
     if (!q) return null;
-    var intent = detectAskIntent(q) || concern || 'money';
-    var tone = concernTone(c, intent);
-    var cd = c.concerns[intent];
-    var T = D.CONCERN_THEME[intent];
-    var A = D.ASK_TEXT;
+
+    var topic = detectAskTopic(q);
+    var form = detectAskForm(q);
+    var chartKey = TOPIC_CHART[topic] || 'money';
+    if (!c.concerns[chartKey]) chartKey = 'money';
+    var subKey = null;
+    if (topic === 'quit_venture' && !/퇴사|그만두|그만둘|그만둬|사직|회사|다녀|다니|직장|때려치/.test(q)) subKey = 'venture_solo';
+    if (topic === 'love_rel') {
+      if (/결혼|혼인|상견례|약혼|프리포즈/.test(q)) subKey = 'love_marriage';
+      else if (/재회|전 ?애인|헤어진|이별|연락이 올|연락 올/.test(q)) subKey = 'love_reunion';
+    }
+    var openSet = (subKey && D.ASK_SUB[subKey] && D.ASK_SUB[subKey].open) ? D.ASK_SUB[subKey].open : D.ASK_OPEN[topic];
+    var bk = baseKeyOf(chartKey);
+    var tone = concernTone(c, bk);
+    var actKey = (topic === 'job_move' && /승진|진급|평가/.test(q)) ? 'job_move_promote' : topic;
+    var actSet = (subKey && D.ASK_SUB[subKey] && D.ASK_SUB[subKey].base) ? D.ASK_SUB[subKey] : D.ASK_ACTION[actKey];
+    var cd = c.concerns[chartKey];
+    var T = D.ASK_THEME[topic];
     var st = STEMS[c.dayStem];
     var lackM = D.ELEMENTS[c.lackElem];
+    var strength = c.strength.isStrong ? 'strong' : 'weak';
     var se = c.input.gender === 'male' ? c.wealth.elem : D.CONTROLLED_BY[c.dayElem];
+    var orgType = c.wealth.powerRatio > 0.22;
+    var inElem = INV_GEN[c.dayElem], inRatio = c.ratio[inElem];
+    var wealthRatio = c.wealth.ratio;
+    var spouse = spouseLineOf(c);
+    var bestText = cd.best.map(function (m) { return m.monthLabel + '(' + m.ganzhiKo + ')'; }).join(' · ');
+    var subPurpose = (subKey && D.ASK_SUB[subKey].purpose) ? D.ASK_SUB[subKey].purpose : T.purpose;
+    var subWorstAdvice = (subKey && D.ASK_SUB[subKey].worstAdvice) ? D.ASK_SUB[subKey].worstAdvice : T.worstAdvice;
+
     var map = {
-      spouseKo: D.ELEMENTS[se].ko,
-      organ: lackM.organ,
+      best: cd.best[0].monthLabel,
+      worst: cd.worst.monthLabel,
+      vesselLine: c.vessel.line,
+      wealthPct: pct(wealthRatio),
+      wealthNote: wealthRatio >= 0.25
+        ? '버는 힘이 붙어 있는 사주라, 만든 것을 꾸준히 내놓으면 돈이 따라와.'
+        : '만들어서 채우는 쪽 — 콘텐츠·기술·손으로 만든 것 — 이 네 돈이 돼.',
+      powerPct: pct(c.wealth.powerRatio),
+      orgNote: orgType
+        ? '자리 잡혀 있어 조직의 틀 안에서 인정받는 힘이 있어.'
+        : '얇아서 규칙보다 내 재량이 보장되는 자리가 맞아.',
+      moneyNote: wealthRatio > 0.42
+        ? '지키는 규칙 하나가 평생을 바꿔.'
+        : (wealthRatio < 0.10 ? '크게 벌기보다 만든 것을 파는 쪽에 힘을 써. 통로를 하나씩 늘려라.'
+          : (c.strength.isStrong ? '들어오는 만큼 굴리는 쪽에 힘을 써.' : '크게 벌기보다 새는 구멍을 막는 쪽에 힘을 써.')),
+      spouseLine: spouse.text,
+      inPct: pct(inRatio),
+      studyNote: inRatio >= 0.22
+        ? '배운 것을 오래 붙잡는 힘이 있어.'
+        : '배운 것이 오래 남지 않으니, 배운 날 바로 한 번 더 꺼내 보는 쪽이 맞아.',
       lackKo: lackM.ko + '(' + c.lackElem + ')',
+      organ: lackM.organ,
+      emotion: lackM.emotion,
+      prescWhy: D.PRESCRIPTIONS[c.lackElem].why,
+      topKo: D.ELEMENTS[c.topElem].ko + '(' + c.topElem + ')' + ' ' + pct(c.ratio[c.topElem]) + '%',
       stemGod: c.year2027.stemGod,
       branchGod: c.year2027.branchGod
     };
-    var bestText = cd.best.map(function (m) { return m.monthLabel + '(' + m.ganzhiKo + ')'; }).join(' · ');
-    var strengthLine = c.strength.isStrong
-      ? '기운이 넉넉한 신강의 사주라, 힘을 쓸 곳을 정하면 크게 뻗지만 남으면 스스로를 갉아먹는다.'
-      : '기운을 아껴 써야 하는 신약의 사주라, 무리하면 몸과 사람이 먼저 상한다.';
+
+    var head = st.image + ' 같은 ' + st.ko + c.dayElem + ' 일간이야. ';
+    var block1 = head + fmt(D.ASK_SELF[topic][strength], map) + ' ' + fmt(D.ASK_LENS[topic], map);
+    var clash = c.year2027.clashes.length
+      ? ' 다만 未토가 네 일지와 부딪히니, 급하게 정하는 일은 하루 묵혀라.'
+      : '';
+
+    var actions = actSet.base.slice();
+    actions.push(actSet[strength]);
+    actions.push(fmt(D.ASK_TIP[form], map));
+
+    /* 같은 문장이 두 달에 겹치면 달을 묶어 한 줄로 */
+    var bestItems = [];
+    cd.best.forEach(function (m) {
+      var hit = null;
+      for (var i = 0; i < bestItems.length; i++) if (bestItems[i].line === m.line) hit = bestItems[i];
+      if (hit) hit.months.push(m.monthLabel + ' ' + m.ganzhiKo);
+      else bestItems.push({ months: [m.monthLabel + ' ' + m.ganzhiKo], line: m.line });
+    });
 
     var blocks = [
-      {
-        h: '사주가 말하는 것',
-        p: st.image + ' 같은 ' + st.ko + c.dayElem + ' 일간이야. ' + strengthLine +
-          ' 가장 얇은 기운은 ' + lackM.name + '(' + c.lackElem + ')이고, 그 자리는 ' + lackM.organ + '과 ' + lackM.emotion + '으로 먼저 신호를 보낸다.'
-      },
+      { h: '사주가 말하는 것', p: block1 },
       {
         h: '2027 정미년이 말하는 것',
-        p: '丁은 ' + c.year2027.stemGod + ', 未는 ' + josaRo(c.year2027.branchGod) + ' 들어온다. ' +
-          fmt(A.year[intent][tone] || A.year[intent].flat, map) +
-          (c.year2027.clashes.length ? ' 다만 올해 미토가 네 일지와 부딪히니, 급하게 정하는 일은 하루 묵혀라.' : '')
+        p: '丁은 네게 ' + c.year2027.stemGod + ', 未는 ' + josaRo(c.year2027.branchGod) + ' 들어와. ' +
+          fmt(D.ASK_YEAR[topic][tone], map) + clash
       },
       {
         h: '때와 자리',
         p: T.pointLabel + '이 가장 크게 열리는 달은 ' + bestText + '이야. 그 달에 ' +
-          josa(T.purpose, '을', '를') + ' 몰아서 걸어라. 반대로 ' + cd.worst.monthLabel + '(' + cd.worst.ganzhiKo + ')은 ' +
-          T.worstLabel + '이라 ' + T.worstAdvice
+          josa(subPurpose, '을', '를') + ' 몰아서 걸어라. 반대로 ' + cd.worst.monthLabel + '(' + cd.worst.ganzhiKo + ')에는 ' +
+          T.worstLabel + '이라 ' + subWorstAdvice,
+        list: bestItems.map(function (b) { return b.months.join(' · ') + ' — ' + b.line; })
       },
-      {
-        h: '그래서 어떻게 할까',
-        p: A.ask[intent] + ' ' + A.todo[intent]
-      }
+      { h: '그래서 어떻게 할까', list: actions }
     ];
 
+    var fact;
+    var pctText = function (v) { return v === 0 ? '없음' : v + '%'; };
+    if (topic === 'health_care') fact = lackM.ko + '(' + c.lackElem + ') 부족';
+    else if (topic === 'money_invest' || topic === 'quit_venture') fact = '재성 ' + pctText(pct(wealthRatio));
+    else if (topic === 'job_move') fact = '관성 ' + pctText(pct(c.wealth.powerRatio));
+    else if (topic === 'exam_study') fact = '인성 ' + pctText(pct(inRatio));
+    else if (topic === 'love_rel') fact = '배우자성 ' + D.ELEMENTS[spouse.elem].ko + ' ' + pctText(pct(spouse.ratio));
+    else fact = '가장 얇은 기운 ' + lackM.ko + '(' + c.lackElem + ') ' + pctText(pct(c.ratio[c.lackElem]));
+
+    var lead = fmt(openSet[form], map) + ' ' +
+      fmt((subKey && D.ASK_SUB[subKey].answer) ? D.ASK_SUB[subKey].answer[tone] : D.ASK_ANSWER[topic][tone], map);
+    var note = topic === 'general'
+      ? '어느 갈래로 딱 잘라 말하기 어려운 물음이라 큰 흐름으로 답했어. 인연·돈·일·건강 중 하나를 붙여 다시 물으면 더 정확해진다.'
+      : D.ASK_TOPIC[topic].label + ' 갈래에서 ' + josa(D.ASK_FORM[form].label, '으로', '로') + ' 읽었어. 다른 갈래가 궁금하면 고민을 바꿔 다시 보거라.';
+
     return {
-      intent: intent,
-      intentLabel: D.CONCERNS[intent].label,
+      topic: topic,
+      topicLabel: D.ASK_TOPIC[topic].label,
+      form: form,
+      formLabel: D.ASK_FORM[form].label,
+      intent: topic,
+      intentLabel: D.ASK_TOPIC[topic].label,
+      chartKey: chartKey,
       tone: tone,
-      verdict: A.verdict[tone],
+      lead: lead,
+      verdict: lead,
       blocks: blocks,
       basis: [
         '일간 ' + st.ko + c.dayElem,
         c.strength.label,
-        c.lackElem + ' ' + lackM.ko + ' 부족',
+        fact,
         '2027 ' + c.year2027.stemGod + '·' + c.year2027.branchGod,
         cd.best[0].monthLabel + ' ' + T.bestLabel
-      ]
+      ],
+      note: note
     };
   }
 
