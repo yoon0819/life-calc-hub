@@ -737,6 +737,14 @@
     var st = STEMS[c.dayStem];
     var lackM = D.ELEMENTS[c.lackElem];
     var strength = c.strength.isStrong ? 'strong' : 'weak';
+
+    /* 일간별 문장 풀 — 있으면 일간 문장, 비면 기존 문장으로 되돌린다 */
+    var byStem = (D.ASK_BY_STEM && D.ASK_BY_STEM[c.dayStem]) ? D.ASK_BY_STEM[c.dayStem] : null;
+    var answerSet = (byStem && byStem.answer && byStem.answer[topic]) ? byStem.answer[topic] : D.ASK_ANSWER[topic];
+    var selfSet = (byStem && byStem.self && byStem.self[topic]) ? byStem.self[topic] : D.ASK_SELF[topic];
+    var lensSet = (byStem && byStem.lens && byStem.lens[topic]) ? byStem.lens[topic] : D.ASK_LENS[topic];
+    var yearSet = (D.ASK_YEAR_ELEM && D.ASK_YEAR_ELEM[c.dayElem] && D.ASK_YEAR_ELEM[c.dayElem][topic])
+      ? D.ASK_YEAR_ELEM[c.dayElem][topic] : D.ASK_YEAR[topic];
     var se = c.input.gender === 'male' ? c.wealth.elem : D.CONTROLLED_BY[c.dayElem];
     var orgType = c.wealth.powerRatio > 0.22;
     var inElem = INV_GEN[c.dayElem], inRatio = c.ratio[inElem];
@@ -777,7 +785,8 @@
     };
 
     var head = st.image + ' 같은 ' + st.ko + c.dayElem + ' 일간이야. ';
-    var block1 = head + fmt(D.ASK_SELF[topic][strength], map) + ' ' + fmt(D.ASK_LENS[topic], map);
+    var block1 = head + fmt(selfSet[strength] || D.ASK_SELF[topic][strength], map) +
+      ' ' + fmt(lensSet, map);
     var clash = c.year2027.clashes.length
       ? ' 다만 未토가 네 일지와 부딪히니, 급하게 정하는 일은 하루 묵혀라.'
       : '';
@@ -800,7 +809,7 @@
       {
         h: '2027 정미년이 말하는 것',
         p: '丁은 네게 ' + c.year2027.stemGod + ', 未는 ' + josaRo(c.year2027.branchGod) + ' 들어와. ' +
-          fmt(D.ASK_YEAR[topic][tone], map) + clash
+          fmt(yearSet[tone] || D.ASK_YEAR[topic][tone], map) + clash
       },
       {
         h: '때와 자리',
@@ -821,8 +830,16 @@
     else if (topic === 'love_rel') fact = '배우자성 ' + D.ELEMENTS[spouse.elem].ko + ' ' + pctText(pct(spouse.ratio));
     else fact = '가장 얇은 기운 ' + lackM.ko + '(' + c.lackElem + ') ' + pctText(pct(c.ratio[c.lackElem]));
 
+    /* 작은 갈래(결혼·재회·채널)는 갈래 고유 문장 뒤에 일간 성향 꼬리를 붙이고,
+       그 밖에는 신강/신약에 따른 한 줄을 붙여, 같은 일간이라도 사람마다 판정 문장이 달라지게 한다 */
+    var subAnswer = (subKey && D.ASK_SUB[subKey].answer) ? D.ASK_SUB[subKey].answer[tone] : null;
     var lead = fmt(openSet[form], map) + ' ' +
-      fmt((subKey && D.ASK_SUB[subKey].answer) ? D.ASK_SUB[subKey].answer[tone] : D.ASK_ANSWER[topic][tone], map);
+      fmt(subAnswer || answerSet[tone] || D.ASK_ANSWER[topic][tone], map);
+    if (subAnswer) {
+      if (byStem && byStem.tail) lead += ' ' + byStem.tail;
+    } else if (byStem && byStem.tempo && byStem.tempo[strength]) {
+      lead += ' ' + byStem.tempo[strength];
+    }
     var note = topic === 'general'
       ? '어느 갈래로 딱 잘라 말하기 어려운 물음이라 큰 흐름으로 답했어. 인연·돈·일·건강 중 하나를 붙여 다시 물으면 더 정확해진다.'
       : D.ASK_TOPIC[topic].label + ' 갈래에서 ' + josa(D.ASK_FORM[form].label, '으로', '로') + ' 읽었어. 다른 갈래가 궁금하면 고민을 바꿔 다시 보거라.';
@@ -892,7 +909,7 @@
         : '관성(官星)이 얇아 조직의 규칙보다 내 재량이 보장되는 자리가 맞아.';
       var careerMonths = chart.concerns.career.best;
       return {
-        title: '이직·진로운',
+        title: '이직·진로',
         kicker: '네가 서 있어야 할 자리',
         lead: st.work + ' ' + powerLine,
         blocks: [

@@ -74,6 +74,30 @@
     state.screen = name;
     var scr = $('#screen' + name.charAt(0).toUpperCase() + name.slice(1));
     if (scr) scr.scrollTop = 0;
+    /* 랜딩이 보일 때마다 저장된 사주를 다시 확인해 '이어 보기'를 살린다 */
+    if (name === 'landing') refreshLastButton();
+  }
+
+  /* '지난 사주 다시 보기' — 페이지 로드 때 한 번만 붙이면 같은 세션에서 죽은 버튼이 되므로,
+     랜딩이 보일 때마다 localStorage를 다시 읽어 라벨·동작을 새로 붙인다. */
+  function refreshLastButton() {
+    var b = $('#btnLast');
+    if (!b) return;
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(CONFIG.STORE_KEY) || 'null'); } catch (e) { saved = null; }
+    if (!saved || !saved.input) {
+      b.hidden = true;
+      b.onclick = null;
+      b.textContent = '지난번에 본 사주 이어 보기';
+      return;
+    }
+    b.hidden = false;
+    b.textContent = (saved.input.name ? saved.input.name + ' 님의 ' : '') + '지난 사주 다시 보기';
+    b.onclick = function () {
+      Object.assign(state.input, saved.input);
+      prefillForm();
+      runAnalysis();
+    };
   }
 
   /* ============ 랜딩 ============ */
@@ -87,18 +111,7 @@
       });
     });
 
-    try {
-      var saved = JSON.parse(localStorage.getItem(CONFIG.STORE_KEY) || 'null');
-      if (saved && saved.input) {
-        var b = $('#btnLast');
-        b.hidden = false;
-        b.textContent = (saved.input.name ? saved.input.name + ' 님의 ' : '') + '지난 사주 다시 보기';
-        b.addEventListener('click', function () {
-          Object.assign(state.input, saved.input);
-          runAnalysis();
-        });
-      }
-    } catch (e) { /* 저장된 값 없음 */ }
+    refreshLastButton();
   }
 
   /* ============ 폼 초기화 ============ */
@@ -878,7 +891,6 @@
         showScreen('form');
       } else if (a === 'home') {
         showScreen('landing');
-        $('#btnLast').hidden = false;
       } else if (a === 'share') {
         shareResult(c);
       } else if (a === 'unlock') {
