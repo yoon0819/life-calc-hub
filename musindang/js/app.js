@@ -143,17 +143,33 @@
       buildDays();
     });
 
-    /* 연/월/일 */
-    var ySel = $('#selYear'), mSel = $('#selMonth'), dSel = $('#selDay');
-    for (var y = 2026; y >= 1930; y--) {
-      var o = document.createElement('option'); o.value = y; o.textContent = y; ySel.appendChild(o);
+    /* 연/월/일 — 키보드 직접 입력 */
+    var yInp = $('#inpYear'), mInp = $('#inpMonth'), dInp = $('#inpDay');
+
+    function digits(inp, maxLen) {
+      var v = inp.value.replace(/[^0-9]/g, '');
+      if (v.length > maxLen) v = v.slice(0, maxLen);
+      if (inp.value !== v) inp.value = v;
+      return v;
     }
-    for (var m = 1; m <= 12; m++) {
-      var om = document.createElement('option'); om.value = m; om.textContent = m; mSel.appendChild(om);
-    }
-    ySel.addEventListener('change', function () { state.input.year = this.value ? +this.value : ''; syncCalendarUI(); buildDays(); updateNext(); });
-    mSel.addEventListener('change', function () { state.input.month = this.value ? +this.value : ''; syncCalendarUI(); buildDays(); updateNext(); });
-    dSel.addEventListener('change', function () { state.input.day = this.value ? +this.value : ''; updateNext(); });
+
+    yInp.addEventListener('input', function () {
+      var v = digits(this, 4);
+      state.input.year = v ? +v : '';
+      if (v.length === 4) mInp.focus();
+      syncCalendarUI(); validateDate(); updateNext();
+    });
+    mInp.addEventListener('input', function () {
+      var v = digits(this, 2);
+      state.input.month = v ? +v : '';
+      if (v.length === 2 || (v.length === 1 && +v >= 2)) dInp.focus();
+      syncCalendarUI(); validateDate(); updateNext();
+    });
+    dInp.addEventListener('input', function () {
+      var v = digits(this, 2);
+      state.input.day = v ? +v : '';
+      validateDate(); updateNext();
+    });
 
     /* 시진 */
     var grid = $('#hourGrid');
@@ -275,28 +291,43 @@
     return new Date(y, m, 0).getDate();
   }
 
-  function buildDays() {
-    var sel = $('#selDay');
-    var max = daysInMonth();
-    var keep = state.input.day;
-    sel.innerHTML = '<option value="">날</option>';
-    for (var d = 1; d <= max; d++) {
-      var o = document.createElement('option'); o.value = d; o.textContent = d; sel.appendChild(o);
-    }
-    if (keep && keep <= max) { sel.value = keep; state.input.day = keep; }
-    else { state.input.day = ''; sel.value = ''; }
-    if (keep && keep > max) {
-      var w = $('#dateWarn');
+  var MIN_YEAR = 1930;
+  var MAX_YEAR = new Date().getFullYear();
+
+  function validateDate() {
+    var i = state.input, w = $('#dateWarn');
+    if (!w) return;
+    w.hidden = true;
+    if (i.year && (i.year < MIN_YEAR || i.year > MAX_YEAR)) {
       w.hidden = false;
-      w.textContent = '이 달은 ' + max + '일까지야. 날짜를 다시 골라라.';
+      w.textContent = MIN_YEAR + '년부터 ' + MAX_YEAR + '년 사이로 적어라.';
+      return;
     }
-    updateNext();
+    if (i.month && (i.month < 1 || i.month > 12)) {
+      w.hidden = false;
+      w.textContent = '달은 1월부터 12월까지란다.';
+      return;
+    }
+    if (i.year && i.month && i.day) {
+      var max = daysInMonth();
+      if (i.day > max) {
+        w.hidden = false;
+        w.textContent = '이 달은 ' + max + '일까지야. 날짜를 다시 적어라.';
+      }
+    }
   }
+
+  function buildDays() { validateDate(); updateNext(); }
 
   function stepValid(n) {
     var i = state.input;
     if (n === 1) return !!(i.name && i.name.length && i.gender);
-    if (n === 2) return !!(i.year && i.month && i.day);
+    if (n === 2) {
+      if (!i.year || !i.month || !i.day) return false;
+      if (i.year < MIN_YEAR || i.year > MAX_YEAR) return false;
+      if (i.month < 1 || i.month > 12) return false;
+      return i.day >= 1 && i.day <= daysInMonth();
+    }
     if (n === 3) return i.hourUnknown || i.hourIndex !== null;
     if (n === 4) return !!i.concern;
     return true;

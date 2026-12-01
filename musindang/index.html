@@ -47,9 +47,7 @@
       <button class="btn btn--gold" data-intent="newyear">
         <span>내 2027년 신년운세 보기</span><span class="arrow">→</span>
       </button>
-      <button class="btn btn--ghost" data-intent="money">
-        <span>내 금전줄 뚫리는 날 보기</span><span class="arrow">→</span>
-      </button>
+      <p class="cta-sub">금전줄이 터지는 달까지 한 장에 나온다</p>
       <div class="trust">
         <span>절기 기준 만세력</span><i></i><span>사주팔자 8글자</span><i></i><span>3분 완성</span>
       </div>
@@ -119,15 +117,15 @@
 
         <div class="date-row">
           <label class="select">
-            <select id="selYear" aria-label="태어난 해"><option value="">해</option></select>
+            <input type="text" id="inpYear" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="해" aria-label="태어난 해" autocomplete="off">
             <span class="select-unit">년</span>
           </label>
           <label class="select">
-            <select id="selMonth" aria-label="태어난 달"><option value="">달</option></select>
+            <input type="text" id="inpMonth" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="달" aria-label="태어난 달" autocomplete="off">
             <span class="select-unit">월</span>
           </label>
           <label class="select">
-            <select id="selDay" aria-label="태어난 날"><option value="">날</option></select>
+            <input type="text" id="inpDay" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="날" aria-label="태어난 날" autocomplete="off">
             <span class="select-unit">일</span>
           </label>
         </div>
