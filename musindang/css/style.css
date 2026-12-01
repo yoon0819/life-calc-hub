@@ -1006,6 +1006,48 @@ body.sheet-open .screen--result { overflow: hidden; }
 }
 .gate-lock .lock-note { margin-bottom: 14px; }
 
+/* 잠금 카드 — 고민 단위(산 고민 목록·열림 표식) */
+.lock-key { font-weight: 400; color: var(--gold-2); }
+.gate-lock .lock-keep { font-size: 10.5px; line-height: 1.7; color: var(--paper-4); margin: 10px 0 0; }
+.gate-lock .lock-owned {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 12px; padding-top: 11px;
+  border-top: 1px dashed rgba(217, 183, 111, .2);
+  font-size: 10.5px; letter-spacing: .02em; color: var(--paper-3);
+}
+.gate-lock .lock-owned button {
+  font-size: 10.5px; color: var(--gold-2);
+  border-bottom: 1px solid rgba(217, 183, 111, .45); padding-bottom: 1px;
+}
+
+/* 이미 산 고민을 다시 열 때의 한 줄 */
+.gate-open {
+  display: none; align-items: center; gap: 7px;
+  margin: 0 0 14px; padding: 8px 12px; border-radius: 9px;
+  border: 1px solid rgba(217, 183, 111, .2); background: rgba(217, 183, 111, .05);
+  font-size: 10.5px; letter-spacing: .02em; color: var(--paper-3);
+}
+.gate-open::before { content: "◆"; color: var(--gold-3); font-size: 8px; }
+html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
+
+/* '다른 고민' 접힘 안쪽의 한 줄 잠금 */
+.lock-inline {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; padding: 4px 0 2px;
+}
+.lock-inline span { font-size: 11.5px; line-height: 1.6; color: var(--paper-3); }
+
+/* 세트에서 함께 열 고민 고르기 */
+.pay-second { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 0 0 14px; }
+.pay-second[hidden] { display: none; }
+.pay-second-k { font-size: 10.5px; letter-spacing: .06em; color: var(--paper-4); margin-right: 2px; }
+.pay-chip {
+  font-size: 11.5px; color: var(--paper-2);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+}
+.pay-chip.is-on { color: #fbf4e6; border-color: rgba(217, 183, 111, .6); background: rgba(217, 183, 111, .12); }
+.sheet-keep { font-size: 10.5px; line-height: 1.6; color: var(--paper-3); text-align: center; margin-top: 10px; }
+
 /* =========================================================
    토스트
    ========================================================= */
