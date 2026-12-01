@@ -863,7 +863,7 @@
       var a = act.getAttribute('data-act');
       if (a === 'restart') {
         prefillForm();
-        goStep(1);
+        goStep(4);
         showScreen('form');
       } else if (a === 'home') {
         showScreen('landing');
