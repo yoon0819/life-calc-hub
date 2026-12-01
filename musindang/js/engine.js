@@ -791,7 +791,13 @@
       ? ' 다만 未토가 네 일지와 부딪히니, 급하게 정하는 일은 하루 묵혀라.'
       : '';
 
+    /* '그래서 어떻게 할까' 첫 줄은 일간이 갈라 쓴다.
+       작은 갈래(채널·결혼·재회·승진) 문장이 있으면 그걸 먼저 쓰고,
+       없으면 갈래 문장, 그것도 없으면 기존 base 문장을 그대로 둔다. */
     var actions = actSet.base.slice();
+    var actStem = (D.ASK_ACT_STEM && D.ASK_ACT_STEM[c.dayStem]) ? D.ASK_ACT_STEM[c.dayStem] : null;
+    var stemLine = actStem ? (actStem[subKey] || actStem[actKey] || actStem[topic] || null) : null;
+    if (stemLine && actions.length) actions[0] = fmt(stemLine, map);
     actions.push(actSet[strength]);
     actions.push(fmt(D.ASK_TIP[form], map));
 

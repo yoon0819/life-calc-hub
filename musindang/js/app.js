@@ -28,6 +28,12 @@
     UNLOCK_VERIFY_URL: '',
     UNLOCK_PARAM: 'u',
 
+    /* 결과지 PDF를 메일로 받는 자리 — Cloudflare Worker의 /receipt 주소.
+       비어 있으면 버튼은 "준비 중" 안내만 띄우고 아무것도 보내지 않는다.
+       값을 채우면 sendReceipt()가 그 주소로 결과지 HTML과 이메일 주소를 보낸다.
+       (이메일 주소는 저장하지 않는다 — localStorage·주소 파라미터 어디에도 남기지 않는다) */
+    RECEIPT_URL: '',
+
     PAYWALL_TIMER_SEC: 600,
     /* 상품 — 단품이 기본 결제 단위이고, 세트는 고민을 2개 이상 묶는 형태다 */
     PAYWALL_ITEMS: [
@@ -808,6 +814,18 @@
       '<div class="closing-seal"><img src="assets/emblem.webp" alt=""></div>' +
       '<p class="closing-quote">' + closingQuote(c) + '</p>' +
       '<p class="closing-sign">巫信堂 · 무신당</p>' +
+      '<div class="receipt" data-receipt>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="receipt">결과지 PDF로 받기</button>' +
+      '<div class="receipt-form" hidden>' +
+      '<label class="receipt-label" for="inpReceiptEmail">받으실 메일 주소</label>' +
+      '<div class="receipt-row">' +
+      '<input type="email" id="inpReceiptEmail" inputmode="email" autocomplete="off" ' +
+      'maxlength="120" placeholder="name@example.com" aria-describedby="receiptNote">' +
+      '<button class="btn btn--gold btn--sm" type="button" data-act="receipt-send">보내기</button>' +
+      '</div>' +
+      '<p class="receipt-note" id="receiptNote">메일 주소는 이 발송에만 쓰고 저장하지 않는다. 광고 메일은 보내지 않는다.</p>' +
+      '</div>' +
+      '</div>' +
       '<div class="closing-actions">' +
       '<button class="btn btn--ghost btn--sm" data-act="share">친구에게 보여주기</button>' +
       '<button class="btn btn--gold btn--sm" data-act="restart">다른 사주 보기</button>' +
@@ -951,6 +969,16 @@
         openPaySheet(kUnlock);
       } else if (a === 'open-concern') {
         switchConcern(act.getAttribute('data-concern'));
+      } else if (a === 'receipt') {
+        var rform = body.querySelector('.receipt-form');
+        if (!rform) return;
+        rform.hidden = false;
+        setReceiptNote('메일 주소는 이 발송에만 쓰고 저장하지 않는다. 광고 메일은 보내지 않는다.');
+        var remail = $('#inpReceiptEmail');
+        if (remail) remail.focus();
+      } else if (a === 'receipt-send') {
+        var reinp = $('#inpReceiptEmail');
+        sendReceipt(reinp ? reinp.value : '');
       }
     };
     body.addEventListener('click', resultClickHandler);
@@ -1038,6 +1066,97 @@
         .catch(function () { toast('공유는 지원되지 않는 브라우저야.'); });
     } else {
       toast('공유는 지원되지 않는 브라우저야.');
+    }
+  }
+
+  /* ============ 결과지 메일 발송 ============
+     결제한 풀이만 보낸다 — 열람 토큰이 없으면 보낼 것이 없다.
+     결과지 HTML은 화면에 그려진 그대로 넘기고, 서버(Cloudflare Worker)가 A4로 인쇄해 메일로 보낸다.
+     이메일 주소는 이 함수 안에서만 쓰고 localStorage·주소에도 남기지 않는다. */
+  var receiptBusy = false;
+
+  /* 인쇄에는 스크롤이 없으니 막대 높이·게이지처럼 JS로 그린 값을 지금 값으로 확정해 둔다 */
+  function receiptHTML() {
+    var box = $('#resultBody');
+    if (!box) return '';
+    $$('#resultBody .bar').forEach(function (b) {
+      var h = b.getAttribute('data-h');
+      if (h && !b.style.height) b.style.height = h + '%';
+    });
+    $$('#resultBody .elem-track i').forEach(function (b) {
+      var w = b.getAttribute('data-w');
+      if (w && !b.style.width) b.style.width = w + '%';
+    });
+    var g = $('#resultBody .gauge .val');
+    if (g) { var off = g.getAttribute('data-off'); if (off) g.style.strokeDashoffset = off; }
+
+    var sheet = document.querySelector('link[rel="stylesheet"]');
+    var href = sheet ? sheet.href : (location.origin + '/css/style.css');
+    return '<!doctype html><html lang="ko"><head><meta charset="utf-8">' +
+      '<base href="' + location.origin + '/">' +
+      '<link rel="stylesheet" href="' + esc(href) + '">' +
+      '</head><body class="md-print"><div class="print-doc">' + box.innerHTML + '</div></body></html>';
+  }
+
+  function setReceiptNote(msg) {
+    var note = $('#receiptNote');
+    if (note) note.textContent = msg;
+  }
+
+  function sendReceipt(email) {
+    var addr = String(email || '').trim();
+    if (!CONFIG.RECEIPT_URL) { toast('메일 발송은 아직 준비 중이란다.'); return false; }
+    if (!state.chart) { toast('먼저 사주를 세워야 한단다.'); return false; }
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(addr)) { toast('메일 주소를 다시 확인해 주거라.'); return false; }
+    var token = U.tokenFor(state.chartKey);
+    if (!token) { toast('메일로 받기는 결제한 풀이부터란다.'); return false; }
+    if (receiptBusy) return false;
+    receiptBusy = true;
+    setReceiptNote('보내는 중이란다…');
+
+    var payload = {
+      email: addr,
+      token: token,
+      chartKey: state.chartKey,
+      concern: nowConcern(),
+      name: (state.chart.input && state.chart.input.name) || '',
+      link: location.origin + location.pathname + location.hash,
+      html: receiptHTML()
+    };
+
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', CONFIG.RECEIPT_URL, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = function () {
+        receiptBusy = false;
+        var data = null;
+        try { data = JSON.parse(xhr.responseText || 'null'); } catch (e) { data = null; }
+        if (xhr.status >= 200 && xhr.status < 300 && data && data.ok) {
+          var inp = $('#inpReceiptEmail');
+          if (inp) inp.value = '';
+          var f = $('#resultBody .receipt-form');
+          if (f) f.hidden = true;
+          toast('메일로 보냈다. 몇 분 안에 도착할 것이야.');
+        } else if (data && data.error === 'too_many_receipts') {
+          setReceiptNote('오늘은 여러 번 보냈다. 내일 다시 받아 보거라.');
+          toast('오늘은 여러 번 보냈다. 내일 다시 받아 보거라.');
+        } else {
+          setReceiptNote('보내지 못했다. 잠시 뒤 다시 시도해 보거라.');
+          toast('메일을 보내지 못했어. 잠시 뒤 다시 해 보거라.');
+        }
+      };
+      xhr.onerror = function () {
+        receiptBusy = false;
+        setReceiptNote('연결이 끊겼다. 다시 시도해 보거라.');
+        toast('연결이 끊겨 보내지 못했어.');
+      };
+      xhr.send(JSON.stringify(payload));
+      return true;
+    } catch (e) {
+      receiptBusy = false;
+      toast('메일을 보내지 못했어.');
+      return false;
     }
   }
 
@@ -1307,7 +1426,8 @@
   function confirmPayment(order) {
     if (!order || !order.chartKey || !order.concerns) return [];
     var granted = U.grantSet(order.chartKey, order.concerns, {
-      orderId: order.orderId || '', item: order.item || 'one', verified: !!order.verified
+      orderId: order.orderId || '', item: order.item || 'one', verified: !!order.verified,
+      token: order.token || ''
     });
     if (state.chart) { applyPaywall(); syncUrl(); }
     return granted;
@@ -1382,6 +1502,7 @@
       startCheckout: startCheckout,
       confirmPayment: confirmPayment,
       switchConcern: switchConcern,
+      sendReceipt: sendReceipt,
       chartKey: function () { return state.chartKey; },
       isUnlocked: function (k) { return U.isUnlocked(state.chartKey, k || nowConcern()); },
       unlocks: function () { return U.concernsOf(state.chartKey); },
@@ -1395,7 +1516,7 @@
         meta = meta || {};
         return confirmPayment({
           chartKey: state.chartKey, concerns: list, item: meta.item,
-          orderId: meta.orderId, verified: meta.verified
+          orderId: meta.orderId, verified: meta.verified, token: meta.token
         });
       },
       gates: function () {
@@ -1420,7 +1541,7 @@
         U.verifyRemote(CONFIG.UNLOCK_VERIFY_URL, rawTok, function (err, res) {
           if (!err && res && res.ok && res.chartKey === parsed.chartKey) {
             U.grantSet(res.chartKey, res.concerns || parsed.concerns,
-              { orderId: res.orderId || parsed.orderId, item: 'link', verified: true });
+              { orderId: res.orderId || parsed.orderId, item: 'link', verified: true, token: rawTok });
           } else {
             U.clearSession();
           }

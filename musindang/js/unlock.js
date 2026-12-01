@@ -218,10 +218,26 @@
       token: '',
       verified: !!meta.verified
     };
-    /* 이 사주에서 산 고민 전체를 담은 토큰을 다시 만들어 각 기록에 나눠 둔다 */
+    /* 이 사주에서 산 고민 전체를 담은 토큰을 다시 만들어 각 기록에 나눠 둔다.
+       서버(Worker)가 서명해 준 토큰(meta.token)을 받았으면 그것을 그대로 보관한다 —
+       서명을 잃으면 결과지 메일 발송(/receipt)에서 "돈 낸 풀이"임을 증명할 수 없다. */
     var cs = recordConcerns(chartKey, all);
     var ts = cs.map(function (c) { return all[keyOf(chartKey, c)].ts; }).sort(function (a, b) { return a - b; })[0];
-    var tok = buildToken(chartKey, cs, { issuedAt: ts, orderId: all[k].orderId });
+    var given = meta.token ? parseToken(meta.token) : null;
+    if (!given || !given.sig) {
+      /* 이 사주에 이미 서명 토큰이 있으면 그걸 우선 본다(서명을 잃지 않게) */
+      cs.forEach(function (c) {
+        var r = all[keyOf(chartKey, c)];
+        if (!given || !given.sig) {
+          var t = r && r.token ? parseToken(r.token) : null;
+          if (t && t.sig) given = t;
+        }
+      });
+    }
+    var tok = (given && given.sig && given.chartKey === chartKey &&
+      cs.every(function (c) { return given.concerns.indexOf(c) >= 0; }))
+      ? given.raw
+      : buildToken(chartKey, cs, { issuedAt: ts, orderId: all[k].orderId });
     cs.forEach(function (c) { all[keyOf(chartKey, c)].token = tok; });
     writeAll(all);
     return all[k];
