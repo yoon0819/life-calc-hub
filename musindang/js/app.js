@@ -499,6 +499,16 @@
   }
 
   /* ============ 결과지 ============ */
+  /* 대운 기운 표식 — 색만 칠하지 않고 오행 이름까지 붙인다 */
+  function elTag(elem, pos) {
+    var m = D.ELEMENTS[elem];
+    return '<span class="el-tag">' +
+      '<i style="background:' + m.color + '"></i>' +
+      '<b>' + elem + ' ' + m.ko + '</b>' +
+      '<small>' + pos + '</small>' +
+      '</span>';
+  }
+
   function renderResult(c) {
     var name = esc(c.input.name);
     var st = D.STEMS[c.dayStem];
@@ -709,13 +719,14 @@
       '<div class="sec-head"><span class="sec-num">七</span><span class="sec-kicker">대운</span></div>' +
       '<h2 class="sec-title">10년의 계절</h2>' +
       '<p class="sec-desc">' + D.DAEWOON_NOTE + '</p>' +
+      '<p class="dw-legend">한 줄이 10년이야. 왼쪽 간은 그 10년을 여는 기운, 오른쪽 지는 밑바탕 기운이고 — 색 옆 한 글자가 오행이란다(木 나무 · 火 불 · 土 흙 · 金 쇠 · 水 물).</p>' +
       '<div class="dw-list">' + c.daewoon.list.map(function (d) {
         return '<div class="dw-row' + (d.current ? ' is-now' : '') + '">' +
           '<div class="dw-years"><b>' + d.startYear + ' ~ ' + d.endYear + '</b>' + d.ageFrom + '~' + d.ageTo + '세</div>' +
           '<div class="dw-gz">' + d.gz + '<small>' + d.gzKo + '</small></div>' +
           '<div class="dw-els">' +
-          '<i style="background:' + D.ELEMENTS[d.stemElem].color + '" title="' + d.stemElem + '"></i>' +
-          '<i style="background:' + D.ELEMENTS[d.branchElem].color + '" title="' + d.branchElem + '"></i>' +
+          elTag(d.stemElem, '간') +
+          elTag(d.branchElem, '지') +
           '</div>' +
           '</div>';
       }).join('') + '</div>' +
