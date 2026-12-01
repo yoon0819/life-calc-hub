@@ -523,7 +523,7 @@
       '<header class="res-top">' +
       '<div class="brand"><span class="brand-seal"><img src="assets/emblem.webp" alt=""></span>' +
       '<span class="brand-txt"><b>무신당</b><i>2027 정미년 풀이</i></span></div>' +
-      '<button class="res-link" data-act="restart">처음부터</button>' +
+      '<button class="res-link" data-act="home">처음으로</button>' +
       '</header>' +
 
       /* 고른 고민 표식 */
@@ -862,6 +862,10 @@
       if (!act) return;
       var a = act.getAttribute('data-act');
       if (a === 'restart') {
+        prefillForm();
+        goStep(1);
+        showScreen('form');
+      } else if (a === 'home') {
         showScreen('landing');
         $('#btnLast').hidden = false;
       } else if (a === 'share') {
@@ -877,6 +881,46 @@
     var firstBest = prof.best[0].idx;
     var el = $('#moneyChart .bar-col[data-month="' + firstBest + '"]');
     if (el) el.classList.add('is-on');
+  }
+
+  /* 결과지에서 돌아올 때 입력값을 그대로 채워 둔다 */
+  function prefillForm() {
+    var i = state.input;
+    var n = $('#inpName'); if (n) n.value = i.name || '';
+    $$('#genderRow .choice').forEach(function (b) {
+      var on = b.getAttribute('data-gender') === i.gender;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#calRow .seg').forEach(function (b) {
+      var on = b.getAttribute('data-cal') === i.calendar;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var leap = $('#inpLeap'); if (leap) leap.checked = !!i.isLeap;
+    var lw = $('#leapWrap'); if (lw) lw.hidden = i.calendar !== 'lunar';
+    var y = $('#inpYear'), m = $('#inpMonth'), d = $('#inpDay');
+    if (y) y.value = i.year || '';
+    if (m) m.value = i.month || '';
+    if (d) d.value = i.day || '';
+    $$('#hourGrid .hour').forEach(function (x) {
+      var on = i.hourIndex !== null && i.hourIndex !== undefined && +x.getAttribute('data-hour') === i.hourIndex;
+      x.classList.toggle('is-on', on);
+    });
+    var nh = $('#btnNoHour');
+    if (nh) {
+      nh.classList.toggle('is-on', !!i.hourUnknown);
+      nh.setAttribute('aria-pressed', i.hourUnknown ? 'true' : 'false');
+    }
+    $$('#concernGrid .concern').forEach(function (x) {
+      var on = x.getAttribute('data-concern') === i.concern;
+      x.classList.toggle('is-on', on);
+      x.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    var q = $('#inpQuestion'); if (q) q.value = i.question || '';
+    var qc = $('#qCount'); if (qc) qc.textContent = (i.question || '').length;
+    syncCalendarUI();
+    validateDate();
   }
 
   function encodeInput(o) {
