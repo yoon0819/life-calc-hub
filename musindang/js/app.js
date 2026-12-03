@@ -67,6 +67,15 @@
     });
   };
 
+  /* ============ GA4 이벤트 ============
+     index.html의 gtag.js가 로드되지 않았거나(광고 차단 등) 아직 준비되지 않았으면
+     조용히 넘어간다. 추적 실패가 앱 동작을 막지 않도록 전부 try/catch 안에서만 부른다. */
+  function track(name, params) {
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+    } catch (e) { /* 추적 실패는 무시 */ }
+  }
+
   var ICONS = {
     coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3.8v3M12 17.2v3M3.8 12h3M17.2 12h3" stroke-linecap="round"/></svg>',
     compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="8.4"/><path d="M15.2 8.8l-2 4.4-4.4 2 2-4.4 4.4-2z" stroke-linejoin="round"/></svg>',
@@ -434,10 +443,21 @@
     /* 결과지를 링크로 다시 열 수 있게 주소에 남긴다(산 고민은 열람 토큰도 함께) */
     syncUrl();
 
+    /* GA4 — 사주 풀기 시작(명식이 정상적으로 세워진 시점) */
+    track('saju_start', { concern: payload.concern });
+
     showScreen('loading');
     animateLoading(function () {
       renderResult(chart);
       showScreen('result');
+      /* GA4 — 사주 풀기 완료(결과지가 그려진 시점) */
+      track('saju_complete', {
+        concern: payload.concern,
+        calendar: payload.calendar,
+        hour_known: payload.hourIndex === null ? 0 : 1,
+        has_question: payload.question ? 1 : 0,
+        paywall: CONFIG.PAYWALL_ENABLED ? 1 : 0
+      });
       if (state.intent === 'money') {
         setTimeout(function () {
           var el = $('#secMoney');
@@ -966,6 +986,13 @@
       } else if (a === 'unlock') {
         var kUnlock = act.getAttribute('data-concern') || nowConcern();
         if (!CONFIG.PAYWALL_ENABLED) { toast(CONFIG.PAYWALL_NOTE); return; }
+        /* GA4 — '3,900원으로 열기' 클릭(락 카드·결과지 버튼 모두 여기를 지난다) */
+        track('unlock_click', {
+          concern: kUnlock,
+          value: 3900,
+          currency: 'KRW',
+          unit: CONFIG.PAYWALL_UNIT
+        });
         openPaySheet(kUnlock);
       } else if (a === 'open-concern') {
         switchConcern(act.getAttribute('data-concern'));
@@ -1390,6 +1417,13 @@
       if (!payPick.second) { toast('함께 열 고민을 하나 골라라.'); return; }
       list.push(payPick.second);
     }
+    /* GA4 — 결제 시트에서 '결제하기' 누름(PG 연결 전에는 안내만 뜨므로 버튼 클릭 자체를 기록) */
+    track('checkout_start', {
+      item: item.id,
+      concerns: list.join('-'),
+      value: item.price,
+      currency: 'KRW'
+    });
     if (startCheckout(list, item.id)) closePaySheet();
   }
 
