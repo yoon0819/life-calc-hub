@@ -887,8 +887,6 @@
     var strength = chart.strength.isStrong ? 'strong' : 'weak';
     var S = D.STRENGTH[strength];
     var y = chart.year2027;
-    var best = chart.best, worst = chart.worst;
-    var bestText = best.map(function (b) { return b.monthLabel + '(' + b.ganzhiKo + ')'; }).join(', ');
 
     if (key === 'money') {
       return {
@@ -904,13 +902,13 @@
           {
             h: '무신당의 처방',
             list: [
-              '돈이 가장 크게 들어오는 달은 ' + bestText + '. 이 두 달에 계약·정산·새 통로 만들기를 몰아서 해.',
+              '돈이 가장 크게 들어오는 달은 아래 열두 달 흐름에서 짚었어. 그 달에 계약·정산·새 통로 만들기를 몰아서 해.',
               (chart.wealth.elem === '土' ? '토(土)의 재물은 부동산·축적형이야. 통장을 쪼개고 자동이체로 묶어 두면 새지 않아.' :
                 chart.wealth.elem === '金' ? '금(金)의 재물은 결단에서 와. 미뤄 둔 정산과 수금을 이 해에 끝내.' :
                   chart.wealth.elem === '水' ? '수(水)의 재물은 흐르는 돈이야. 들어온 즉시 30%를 떼어 다른 곳에 두거라.' :
                     chart.wealth.elem === '木' ? '목(木)의 재물은 사람과 콘텐츠를 통해 자라. 소개와 후기가 곧 매출이야.' :
                       '화(火)의 재물은 드러낼 때 붙어. 만든 것을 세상에 보여 주는 횟수를 늘려.'),
-              '조심할 달은 ' + worst.monthLabel + '(' + worst.ganzhiKo + '). 이 달엔 큰 결제·투자·보증을 미루고, 나가는 돈만 점검해.'
+              '조심할 달도 열두 달 흐름에 표시해 두었어. 그 달엔 큰 결제·투자·보증을 미루고, 나가는 돈만 점검해.'
             ]
           }
         ]
@@ -921,7 +919,6 @@
       var powerLine = chart.wealth.powerRatio > 0.22
         ? '관성(官星)이 사주에 자리 잡고 있어 조직의 틀 안에서 인정받는 힘이 있어.'
         : '관성(官星)이 얇아 조직의 규칙보다 내 재량이 보장되는 자리가 맞아.';
-      var careerMonths = chart.concerns.career.best;
       return {
         title: '이직·진로',
         kicker: '네가 서 있어야 할 자리',
@@ -932,7 +929,7 @@
           {
             h: '무신당의 처방',
             list: [
-              '움직일 때는 ' + careerMonths.map(function (m) { return m.monthLabel; }).join('·') + '이야. 이 두 달에 지원·면접·협의를 걸어.',
+              '움직일 때는 아래 열두 달 흐름에서 자리가 열리는 달을 보거라. 그 달에 지원·면접·협의를 걸어.',
               chart.strength.isStrong ? '강한 기운을 안으로만 쓰면 사람과 부딪혀. 결정을 내릴 때 윗사람에게 한 번 물어보는 절차를 넣어 둬.' : '혼자 결정하지 말고 네 편을 한 명 정해. 그 사람이 네 안전판이야.',
               y.branchGod === '정인' || y.branchGod === '편인' ? '올해는 배움에 투자하면 그대로 자리가 돼. 자격증·교육 하나를 끝까지.' : '올해는 배움보다 실행이 먼저야. 지금 가진 것으로 한 번 부딪혀 봐.'
             ]
@@ -964,7 +961,7 @@
           {
             h: '무신당의 처방',
             list: [
-              '인연은 기다리는 게 아니라 자리를 만드는 거야. ' + loveMonths[0].monthLabel + '에 새 사람을 만날 자리를 하나 만들어.',
+              '인연은 기다리는 게 아니라 자리를 만드는 거야. 아래 열두 달 중 인연이 붙는 달에 새 사람을 만날 자리를 하나 만들어.',
               '네 ' + (chart.lackElem === '水' ? '물 기운이 얇으니 감정을 말로 흘려보내' : chart.lackElem === '火' ? '불 기운이 얇으니 좋아하는 마음을 표현으로 보여' : chart.lackElem === '木' ? '나무 기운이 얇으니 먼저 다가가고 먼저 시작해' : chart.lackElem === '土' ? '흙 기운이 얇으니 약속과 반복으로 신뢰를 쌓아' : '쇠 기운이 얇으니 정리 안 된 관계를 먼저 정리해'),
               '결혼을 생각한다면 상대의 사주에서 너를 받쳐 주는 오행이 있는지 보거라. 같이 살면 기운이 섞인단다.'
             ]
