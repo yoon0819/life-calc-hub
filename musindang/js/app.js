@@ -34,23 +34,32 @@
        (이메일 주소는 저장하지 않는다 — localStorage·주소 파라미터 어디에도 남기지 않는다) */
     RECEIPT_URL: '',
 
-    PAYWALL_TIMER_SEC: 600,
-    /* 상품 — 단품이 기본 결제 단위이고, 세트는 고민을 2개 이상 묶는 형태다 */
+    /* ---- PG 전 임시 접수 — 오픈 알림(사전예약) 메일 ----
+       결제창(PAYWALL_URL)이 비어 있는 동안 '결제하기'를 누르면
+       메일 한 칸을 받아 이 주소로 보낸다. 응답은 구글 설문지로 쌓이고,
+       운영자는 설문지 '응답' 탭에서 그대로 읽는다.
+       RESERVE_URL이 비어 있으면 폼은 열리되 접수는 되지 않는다. */
+    RESERVE_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSeSn9WVAqbhleM4t2N7IS9tZPysYfZ9ykZni1KsUKr0C5gZvg/formResponse',
+    RESERVE_ENTRY: 'entry.2064754062',
+    RESERVE_FORM: 'https://docs.google.com/forms/d/e/1FAIpQLSeSn9WVAqbhleM4t2N7IS9tZPysYfZ9ykZni1KsUKr0C5gZvg/viewform',
+
+    /* 상품 — 단품이 기본 결제 단위이고, 세트는 고민을 2개 이상 묶는 형태다.
+       정가 앵커(취소선)와 할인율은 팔린 적 없는 값이라 표시하지 않는다. */
     PAYWALL_ITEMS: [
       {
         id: 'one', tag: '단품', count: 1, name: '고민 하나 정밀 풀이',
         includes: '내가 고른 고민 하나 — 열두 달 흐름·최고의 달·길일·개운 처방 전체',
-        price: 3900, orig: 9900
+        price: 3900
       },
       {
         id: 'two', tag: '고민 2개', count: 2, name: '고민 두 개 정밀 풀이',
         includes: '고민 두 개를 함께 — 지금 고른 고민과 시트에서 하나 더',
-        price: 6900, orig: 19800
+        price: 6900
       },
       {
         id: 'all', tag: '네 고민 전부', count: 4, name: '고민 네 개 정밀 풀이',
         includes: '재물·사업 · 이직·진로 · 연애·결혼 · 건강·대인 네 가지를 한 번에',
-        price: 9900, orig: 39600, badge: '가장 많이 선택했어요'
+        price: 9900
       }
     ],
 
@@ -93,7 +102,8 @@
     },
     chart: null,
     chartKey: '',
-    selectedMonth: 0
+    selectedMonth: 0,
+    stepEnteredAt: 0
   };
 
   /* ============ 화면 전환 ============ */
@@ -105,8 +115,26 @@
     state.screen = name;
     var scr = $('#screen' + name.charAt(0).toUpperCase() + name.slice(1));
     if (scr) scr.scrollTop = 0;
+    /* 입력 화면에 들어올 때마다 어느 단계에 서 있는지 남긴다 */
+    if (name === 'form') emitStepView();
     /* 랜딩이 보일 때마다 저장된 사주를 다시 확인해 '이어 보기'를 살린다 */
     if (name === 'landing') refreshLastButton();
+  }
+
+  /* ---------- 단계 계측 ----------
+     step_view: 그 단계 화면이 열린 시점
+     step_complete: 다음으로 넘어간 시점(단계별 소요 시간 포함) */
+  function emitStepView() {
+    state.stepEnteredAt = (window.performance && performance.now) ? performance.now() : Date.now();
+    var n = state.step;
+    if (n < 1 || n > 4) return;
+    track('step_view', { step: n });
+  }
+
+  function stepElapsed() {
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    var from = state.stepEnteredAt || now;
+    return Math.max(0, Math.round(now - from));
   }
 
   /* '지난 사주 다시 보기' — 페이지 로드 때 한 번만 붙이면 같은 세션에서 죽은 버튼이 되므로,
@@ -137,6 +165,8 @@
       b.addEventListener('click', function () {
         state.intent = b.getAttribute('data-intent');
         if (state.intent === 'money') state.input.concern = 'money';
+        /* GA4 — 랜딩의 첫 버튼(깔때기 맨 위) */
+        track('cta_click', { place: 'landing', intent: state.intent });
         goStep(1);
         showScreen('form');
       });
@@ -295,6 +325,8 @@
     });
     $('#btnCloseForm').addEventListener('click', function () { showScreen('landing'); });
     $('#btnNext').addEventListener('click', function () {
+      if (!stepValid(state.step)) return;
+      track('step_complete', { step: state.step, elapsed_ms: stepElapsed() });
       if (state.step < 4) { goStep(state.step + 1); return; }
       runAnalysis();
     });
@@ -396,6 +428,7 @@
     $('#stepFill').style.width = (state.step / 4 * 100) + '%';
     $('#btnBack').style.visibility = 'visible';
     updateNext();
+    if (state.screen === 'form') emitStepView();
   }
 
   /* ============ 분석 ============ */
@@ -612,6 +645,12 @@
       '<div class="hero-quote">' + name + ' 님, ' + esc(prof.heroQuote) + '</div>' +
       '</section>' +
 
+      /* 무료/유료 경계를 결과지 맨 위에서 먼저 밝힌다 */
+      '<div class="split-note">' +
+      '<span><b>무료</b> 사주팔자·오행·2027 판정</span>' +
+      '<span class="split-note-paid"><b>' + CONFIG.PAYWALL_PRICE + '</b> 열두 달 시점·길일·개운 처방</span>' +
+      '</div>' +
+
       /* 一 사주 원국 */
       '<section class="section reveal">' +
       '<div class="sec-head"><span class="sec-num">一</span><span class="sec-kicker">사주 원국</span></div>' +
@@ -698,7 +737,7 @@
           ? '<ul>' + b.list.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>'
           : '<p>' + b.p + '</p>';
         if (i === cb.blocks.length - 1) {
-          return '<div class="block gate" data-gate="premium"><div class="gate-inner"><h4>' + b.h + '</h4>' + body + '</div>' + lockHTML('compact', prof, concern) + '</div>';
+          return '<div class="block gate" data-gate="premium" data-gate-id="section4"><div class="gate-inner"><h4>' + b.h + '</h4>' + body + '</div>' + lockHTML('compact', prof, concern) + '</div>';
         }
         return '<div class="block"><h4>' + b.h + '</h4>' + body + '</div>';
       }).join('') + '</div>' +
@@ -707,7 +746,7 @@
       '</section>' +
 
       /* 五 고민별 월운 */
-      '<section class="section gate reveal" id="secMoney" data-gate="premium">' +
+      '<section class="section gate reveal" id="secMoney" data-gate="premium" data-gate-id="monthly">' +
       '<div class="gate-open">이 고민은 이미 열려 있다 · 다른 고민은 새로 결제한단다</div>' +
       '<div class="gate-inner">' +
       '<div class="sec-head"><span class="sec-num">五</span><span class="sec-kicker">' + esc(prof.theme.sectionKicker) + '</span></div>' +
@@ -744,7 +783,7 @@
       '</section>' +
 
       /* 六 개운 */
-      '<section class="section gate reveal" data-gate="premium">' +
+      '<section class="section gate reveal" data-gate="premium" data-gate-id="prescription">' +
       '<div class="gate-inner">' +
       '<div class="sec-head"><span class="sec-num">六</span><span class="sec-kicker">무신당 개운 처방</span></div>' +
       '<h2 class="sec-title">빈 기운을 채우는 법</h2>' +
@@ -860,6 +899,7 @@
     applyPaywall();
     animateCharts();
     observeReveal();
+    observePaywall();
   }
 
   /* ============ 잠금 카드 ============
@@ -881,9 +921,9 @@
       '<span class="lock-badge">◆ ' + CONFIG.PAYWALL_UNIT + ' 풀이</span>' +
       '<h4>' + esc(label) + ' 풀이 · ' + CONFIG.PAYWALL_PRICE + '</h4>' +
       '<ul class="tease">' +
-      '<li>• 흐름이 확 트이는 최고의 달은 <b>██월</b>이란다</li>' +
-      '<li>• 꼭 잡아야 할 길일은 <b>██월 ██일</b>이란다</li>' +
-      '<li>• 지금 부족한 오행을 채울 개운법은 <b>███</b>이란다</li>' +
+      '<li>• 무료 풀이는 <b>"문이 열린다"</b>까지만 말했어</li>' +
+      '<li>• 여기에 <b>언제</b>가 붙는다 — 열두 달 중 크게 열리는 달과 그 달의 <b>길일</b></li>' +
+      '<li>• 빈 오행을 채우는 <b>개운 처방</b> 세 가지까지</li>' +
       '</ul>' +
       '<p class="lock-note">이 아래로 2027년 열두 달의 ' + esc(point) + '과 길일, 개운 처방이 이어진다.</p>' +
       '<button class="btn btn--gold" data-act="unlock" data-concern="' + esc(key) + '"><span>' + priceOpen + '</span><span class="arrow">→</span></button>' +
@@ -1083,9 +1123,14 @@
     };
   }
 
+  /* 공유는 사이트 첫 주소만 넘긴다.
+     결과 주소(#s=이름|생년월일|고민)와 열람 토큰(&u=)은 남의 눈에 들어가면 안 되고,
+     같은 링크로 유료 풀이까지 열리기 때문이다. */
   function shareResult(c) {
-    var text = (c.input.name || '내') + '님의 2027 정미년 — ' + c.year2027.title + ' | 무신당 사주';
-    var url = location.href;
+    var url = 'https://musindang.com/';
+    var text = '무신당 · 2027 정미년 신년운세 — 내 사주팔자로 읽는 2027년의 돈·자리·인연';
+    var channel = navigator.share ? 'web_share' : (navigator.clipboard ? 'clipboard' : 'none');
+    track('share_click', { channel: channel });
     if (navigator.share) {
       navigator.share({ title: '무신당 · 2027 신년운세', text: text, url: url }).catch(function () { });
     } else if (navigator.clipboard) {
@@ -1258,7 +1303,6 @@
   }
 
   /* ============ 유료 모드 · 고민 단위 결제 시트 ============ */
-  var payTimer = null, paySecLeft = 0;
   var payPick = { item: 'one', second: null }, payConcern = 'money';
 
   function won(n) { return Number(n).toLocaleString('ko-KR'); }
@@ -1290,13 +1334,22 @@
       '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + CONFIG.PAYWALL_PRODUCT + ' 결제">' +
       '<div class="sheet-grip"></div>' +
       '<div class="sheet-head">' +
-      '<span class="sheet-timer">특가 마감 <b id="payTimer">--:--</b></span>' +
       '<button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>' +
       '</div>' +
       '<h3 class="sheet-title" id="payTitle">어느 고민을 열까</h3>' +
       '<p class="sheet-desc" id="payDesc">고민 하나면 ' + CONFIG.PAYWALL_PRICE + '이란다.</p>' +
       '<div class="pkg-list" id="payPkgList"></div>' +
       '<div class="pay-second" id="paySecond" hidden></div>' +
+      /* PG 연결 전 임시 접수 — 결제 버튼을 누르면 이 칸이 열린다 */
+      '<div class="reserve" id="payReserve" hidden>' +
+      '<p class="reserve-lead" id="reserveLead">결제창은 아직 준비 중이란다. 정식 오픈 때 ' + CONFIG.PAYWALL_PRICE + '에 열어 주니, 메일 한 줄만 남겨라. (광고는 보내지 않는다)</p>' +
+      '<div class="reserve-row">' +
+      '<input type="email" id="inpReserveEmail" inputmode="email" autocomplete="off" maxlength="120" ' +
+      'placeholder="name@example.com" aria-label="오픈 알림 받을 이메일">' +
+      '<button class="btn btn--gold btn--sm" type="button" id="btnReserve">알림 신청</button>' +
+      '</div>' +
+      '<p class="reserve-note" id="reserveNote">신청한 메일은 오픈 알림에만 쓴다.</p>' +
+      '</div>' +
       '<div class="sheet-foot">' +
       '<button class="btn btn--gold" type="button" id="payBtn"><span id="payBtnTxt">' + E.josaRo(CONFIG.PAYWALL_PRICE) + ' 결제하기</span><span class="arrow">→</span></button>' +
       '<p class="sheet-keep">산 풀이는 계속 다시 볼 수 있다 · 다른 고민은 새로 결제한다</p>' +
@@ -1317,11 +1370,18 @@
         return;
       }
       if (ev.target.closest('#payBtn')) payNow();
+      if (ev.target.closest('#btnReserve')) submitReserve();
     });
     document.addEventListener('keydown', function (ev) {
       var w = $('#paySheet');
       if (ev.key === 'Escape' && w && !w.hidden) closePaySheet();
     });
+    var rinput = $('#inpReserveEmail');
+    if (rinput) {
+      rinput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); submitReserve(); }
+      });
+    }
   }
 
   /* 시트를 지금 고민에 맞춰 채운다 — 제목에 그 고민 이름을 세운다 */
@@ -1337,13 +1397,11 @@
     if (!items.some(function (p) { return p.id === payPick.item; })) payPick.item = items[0].id;
     if ($('#payPkgList')) {
       $('#payPkgList').innerHTML = items.map(function (p) {
-        var off = Math.round((1 - p.price / p.orig) * 100);
         return '<button type="button" class="pkg" data-pkg="' + p.id + '" aria-pressed="false">' +
-          (p.badge ? '<span class="pkg-badge">' + p.badge + '</span>' : '') +
-          '<span class="pkg-top"><span class="pkg-tag">' + p.tag + '</span><span class="pkg-off">' + off + '% 할인</span></span>' +
+          '<span class="pkg-top"><span class="pkg-tag">' + p.tag + '</span></span>' +
           '<span class="pkg-name">' + p.name + '</span>' +
           '<span class="pkg-inc">' + p.includes + '</span>' +
-          '<span class="pkg-price"><b>' + won(p.price) + '원</b><s>' + won(p.orig) + '원</s></span>' +
+          '<span class="pkg-price"><b>' + won(p.price) + '원</b></span>' +
           '</button>';
       }).join('');
     }
@@ -1385,28 +1443,20 @@
   function openPaySheet(concern) {
     buildSheet();
     fillSheet(concern);
+    /* 다시 열 적에는 결제 버튼이 다시 나오고 예약 칸은 닫힌다 */
+    var pbtn = $('#payBtn'); if (pbtn) pbtn.hidden = false;
+    var rbox = $('#payReserve'); if (rbox) rbox.hidden = true;
+    var rbtn = $('#btnReserve'); if (rbtn) { rbtn.disabled = false; rbtn.textContent = '알림 신청'; }
+    var rnote = $('#reserveNote'); if (rnote) rnote.textContent = '신청한 메일은 오픈 알림에만 쓴다.';
     var wrap = $('#paySheet');
     wrap.hidden = false;
     document.body.classList.add('sheet-open');
-    paySecLeft = CONFIG.PAYWALL_TIMER_SEC;
-    tickTimer();
-    clearInterval(payTimer);
-    payTimer = setInterval(tickTimer, 1000);
-  }
-
-  function tickTimer() {
-    var el = $('#payTimer');
-    if (!el) return;
-    var m = Math.floor(paySecLeft / 60), s = paySecLeft % 60;
-    el.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-    if (paySecLeft > 0) paySecLeft--;
   }
 
   function closePaySheet() {
     var w = $('#paySheet');
     if (w) w.hidden = true;
     document.body.classList.remove('sheet-open');
-    clearInterval(payTimer);
   }
 
   function payNow() {
@@ -1417,7 +1467,19 @@
       if (!payPick.second) { toast('함께 열 고민을 하나 골라라.'); return; }
       list.push(payPick.second);
     }
-    /* GA4 — 결제 시트에서 '결제하기' 누름(PG 연결 전에는 안내만 뜨므로 버튼 클릭 자체를 기록) */
+    /* PG가 아직 없으면 결제를 시작한 척하지 않는다 — 사전예약으로 넘긴다 */
+    if (!CONFIG.PAYWALL_URL) {
+      track('checkout_blocked', {
+        reason: 'pg_not_ready',
+        item: item.id,
+        concerns: list.join('-'),
+        value: item.price,
+        currency: 'KRW'
+      });
+      showReserve();
+      return;
+    }
+    /* GA4 — 결제 시트에서 결제하기 누름(PG 연결 뒤에만 남는다) */
     track('checkout_start', {
       item: item.id,
       concerns: list.join('-'),
@@ -1425,6 +1487,84 @@
       currency: 'KRW'
     });
     if (startCheckout(list, item.id)) closePaySheet();
+  }
+
+  /* ---------- 오픈 알림(사전예약) ----------
+     PG 계약 전까지 결제 버튼이 데려가는 곳. 메일 한 칸만 받고,
+     콘솔 없이 쌓이도록 구글 설문지 응답으로 보낸다(CONFIG.RESERVE_URL).
+     이름·생년월일·고민은 함께 보내지 않는다. */
+  function showReserve() {
+    var box = $('#payReserve');
+    if (!box) return;
+    box.hidden = false;
+    var btn = $('#payBtn');
+    if (btn) btn.hidden = true;
+    var lead = $('#reserveLead');
+    if (lead) {
+      lead.textContent = '결제창은 아직 준비 중이란다. 정식 오픈 때 ' + CONFIG.PAYWALL_PRICE +
+        '에 열어 주니, 메일 한 줄만 남겨라. (광고는 보내지 않는다)';
+    }
+    var inp = $('#inpReserveEmail');
+    if (inp) { try { inp.focus(); } catch (e) { /* 포커스 실패 무시 */ } }
+  }
+
+  var reserveBusy = false;
+
+  function submitReserve() {
+    var inp = $('#inpReserveEmail');
+    var note = $('#reserveNote');
+    var btn = $('#btnReserve');
+    var addr = String(inp ? inp.value : '').trim();
+    function say(msg) { if (note) note.textContent = msg; }
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(addr)) {
+      say('메일 주소를 다시 확인해 주거라.');
+      if (inp) inp.focus();
+      return false;
+    }
+    if (reserveBusy) return false;
+    if (!CONFIG.RESERVE_URL) {
+      say('알림 신청 접수가 아직 연결되지 않았다. 조금 뒤 다시 해 보거라.');
+      return false;
+    }
+    reserveBusy = true;
+    if (btn) btn.disabled = true;
+    say('신청하는 중이란다…');
+
+    var body = new URLSearchParams();
+    body.append(CONFIG.RESERVE_ENTRY, addr);
+    body.append('fvv', '1');
+
+    track('reserve_submit', {
+      concern: payConcern,
+      item: payPick.item,
+      value: itemById(payPick.item).price,
+      currency: 'KRW'
+    });
+
+    try {
+      fetch(CONFIG.RESERVE_URL, { method: 'POST', mode: 'no-cors', body: body })
+        .then(function () {
+          reserveBusy = false;
+          say('신청했다. 정식 오픈 때 이 메일로 한 번 알려 주겠다. (광고는 보내지 않는다)');
+          if (inp) inp.value = '';
+          if (btn) btn.textContent = '신청됨';
+          try { localStorage.setItem('musindang.reserve.v1', '1'); } catch (e) { /* 무시 */ }
+          setTimeout(function () {
+            closePaySheet();
+            toast('오픈 알림을 신청했다. 고맙다.');
+          }, 1400);
+        })
+        .catch(function () {
+          reserveBusy = false;
+          if (btn) btn.disabled = false;
+          say('연결이 끊겨 신청을 보내지 못했다. 잠시 뒤 다시 해 보거라.');
+        });
+    } catch (e) {
+      reserveBusy = false;
+      if (btn) btn.disabled = false;
+      say('신청을 보내지 못했다. 잠시 뒤 다시 해 보거라.');
+    }
+    return true;
   }
 
   /* ---------- 결제 시작 — PG가 붙을 자리 ----------
@@ -1501,6 +1641,29 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
+  /* 잠금 카드가 실제로 화면에 보였는지 — 노출 대비 열기 클릭률을 재기 위해서다.
+     잠긴 카드가 25% 이상 보이면 한 번만 남긴다. */
+  function observePaywall() {
+    if (!('IntersectionObserver' in window)) return;
+    var els = $$('#resultBody [data-gate="premium"]');
+    if (!els.length) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target;
+        io.unobserve(el);
+        if (!el.classList.contains('is-locked')) return;
+        track('paywall_view', {
+          section: el.getAttribute('data-gate-id') || 'unknown',
+          concern: nowConcern(),
+          value: 3900,
+          currency: 'KRW'
+        });
+      });
+    }, { root: $('#screenResult'), threshold: .25 });
+    els.forEach(function (e) { io.observe(e); });
+  }
+
   /* ============ 토스트 ============ */
   var toastTimer = null;
   function toast(msg) {
@@ -1513,55 +1676,10 @@
 
   /* ============ 시작 ============ */
   function boot() {
-    /* ?paywall=1 미리보기 */
-    if (/[?&]paywall=1/.test(location.search)) CONFIG.PAYWALL_ENABLED = true;
-
     initLanding();
     initForm();
     goStep(1);
     showScreen('landing');
-
-    /* ---------- 외부 제어용 (검증·미리보기) ---------- */
-    window.MUSINDANG = {
-      config: CONFIG,
-      state: state,
-      setPaywall: function (v) {
-        CONFIG.PAYWALL_ENABLED = !!v;
-        if (state.chart) { renderResult(state.chart); syncUrl(); }
-        else applyPaywall();
-      },
-      openPaySheet: openPaySheet,
-      closePaySheet: closePaySheet,
-      pickItem: pickItem,
-      startCheckout: startCheckout,
-      confirmPayment: confirmPayment,
-      switchConcern: switchConcern,
-      sendReceipt: sendReceipt,
-      chartKey: function () { return state.chartKey; },
-      isUnlocked: function (k) { return U.isUnlocked(state.chartKey, k || nowConcern()); },
-      unlocks: function () { return U.concernsOf(state.chartKey); },
-      token: function () { return U.tokenFor(state.chartKey); },
-      grantUnlock: function (chartKey, concern, meta) {
-        var r = U.grantUnlock(chartKey || state.chartKey, concern, meta);
-        if (state.chart) { applyPaywall(); syncUrl(); }
-        return r;
-      },
-      grantSet: function (list, meta) {
-        meta = meta || {};
-        return confirmPayment({
-          chartKey: state.chartKey, concerns: list, item: meta.item,
-          orderId: meta.orderId, verified: meta.verified, token: meta.token
-        });
-      },
-      gates: function () {
-        return $$('[data-gate="premium"]').map(function (el) { return el.classList.contains('is-locked'); });
-      },
-      hash: function () { return location.hash; },
-      run: function (input) {
-        Object.assign(state.input, input);
-        runAnalysis();
-      }
-    };
 
     /* #s=<입력>&u=<열람 토큰>
        산 고민은 링크를 다시 열어도 그대로 열린다(토큰은 이번 방문에만 얹는다). */

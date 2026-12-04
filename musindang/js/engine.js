@@ -649,9 +649,17 @@
     }
 
     var year = concernYear(c, key);
-    var bestText = cd.best.map(function (m) { return m.monthLabel + '(' + m.ganzhiKo + ')'; }).join(' · ');
-    year.open = (key === 'money' ? '돈이 가장 크게 들어오는 때는 ' : T.pointLabel + '이 가장 크게 열리는 때는 ') +
-      bestText + '이야. 그 달에 ' + josa(T.purpose, '을', '를') + ' 몰아서 걸어라.';
+    /* 무료 구간(三 총운)에는 판정까지만 적는다 — 어느 달·어느 날인지는
+       유료 구간(五 열두 달)이 맡는다. 여기서 달 이름을 미리 말하면 산 사람이
+       이미 본 것을 다시 보게 된다. */
+    var subject = key === 'money' ? '돈의 문' : T.pointLabel;
+    var verdict = tone === 'up'
+      ? subject + '이 열리는 해다. 열린 문은 오래 열려 있지 않으니, 언제 걸어 들어갈지가 절반이다.'
+      : tone === 'down'
+        ? subject + '이 좁아지는 해다. 밀어붙이기보다 판을 줄이고 다음 문을 준비하는 쪽이 이긴다.'
+        : subject + '이 반쯤 열린 해다. 크게 벌지도 잠기지도 않으니, 어느 때에 힘을 몰아야 하는지가 관건이다.';
+    year.label = '올해의 판정';
+    year.open = verdict + ' 어느 달에 크게 열리고 어느 날이 길한지는 열두 달 시점 풀이에서 짚는다.';
     return {
       key: key, tone: tone, index: idx,
       label: D.CONCERNS[key].label, short: D.CONCERNS[key].short,
