@@ -913,7 +913,7 @@
     var priceOpen = E.josaRo(CONFIG.PAYWALL_PRICE) + ' 열기';
     if (compact) {
       return '<div class="gate-lock gate-lock--compact">' +
-        '<span class="lock-line">◆ 이 아래는 <b class="lock-key">' + esc(label) + '</b> 풀이 — ' + CONFIG.PAYWALL_PRICE + '</span>' +
+        '<span class="lock-line">◆ 이 아래는 <b class="lock-key">' + esc(label) + '</b> 풀이</span>' +
         '<button class="lock-link" data-act="unlock" data-concern="' + esc(key) + '">' + priceOpen + ' →</button>' +
         '</div>';
     }
