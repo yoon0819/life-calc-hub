@@ -1013,12 +1013,10 @@ body.sheet-open .screen--result { overflow: hidden; }
    유료 전환 (PAYWALL_ENABLED = true 일 때)
    ========================================================= */
 .gate { position: relative; }
+/* 잠긴 동안에는 유료 풀이 본문을 아예 그리지 않는다 — 결제 전에 한 줄도 읽히면 안 된다.
+   해금되면 is-locked가 빠지므로 그대로 보이고, 잠금 카드(.gate-lock)만 남는다. */
 .gate.is-locked > .gate-inner {
-  max-height: 190px; overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 38%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 38%, transparent 100%);
-  filter: blur(.6px);
-  pointer-events: none; user-select: none;
+  display: none;
 }
 .gate-lock { display: none; padding: 14px 18px 4px; text-align: center; }
 .gate.is-locked > .gate-lock { display: block; }
