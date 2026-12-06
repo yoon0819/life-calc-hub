@@ -1022,6 +1022,9 @@ body.sheet-open .screen--result { overflow: hidden; }
 .gate.is-locked > .gate-lock { display: block; }
 .gate-lock--compact { padding: 16px 0 4px; display: none; }
 .gate.is-locked > .gate-lock--compact { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+/* 五 잠금 카드 바로 뒤에 오는 六의 한 줄 잠금은 같은 결제를 두 번 권하는 꼴이라 가린다
+   (카드가 바로 위에서 열두 달·길일·개운 처방을 이미 말하고 있다) */
+#secMoney.is-locked + .gate.is-locked > .gate-lock--compact { display: none; }
 .lock-line { font-size: 12.5px; letter-spacing: .02em; color: var(--paper-2); }
 .lock-link { font-size: 13.5px; color: var(--gold-2); border-bottom: 1px solid rgba(217, 183, 111, .45); padding-bottom: 1px; }
 .gate-lock .lock-badge {
