@@ -106,10 +106,12 @@ body.legal-page {
 }
 .legal-page .doc-sec p { margin: 0 0 10px; font-size: 13.5px; color: var(--paper-2); }
 .legal-page .doc-sec p:last-child { margin-bottom: 0; }
+.legal-page .doc-body a { color: var(--gold); text-decoration: none; }
+.legal-page .doc-body a:hover { color: var(--gold-2); }
+.legal-page .doc-lead a, .legal-page .doc-sec a { border-bottom: 1px solid var(--gold-line); }
 .legal-page .doc-sec b, .legal-page .doc-sec strong { color: var(--paper); font-weight: 600; }
 .legal-page .doc-sec a { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold-line); }
 .legal-page .doc-sec a:hover { color: var(--gold-2); }
-
 .legal-page .doc-sec ol,
 .legal-page .doc-sec ul {
   margin: 6px 0 12px; padding-left: 20px;
@@ -174,6 +176,12 @@ body.legal-page {
   border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px;
 }
 .legal-page .doc-foot-links a:hover { color: var(--gold-2); border-color: var(--gold-dim); }
+
+/* 약관 페이지의 사업자 푸터 — 본문 폭에 맞춰 한 단계 크게 */
+.legal-page .site-foot { margin-top: 34px; font-size: 11px; }
+.legal-page .site-foot-info { font-size: 11px; }
+.legal-page .site-foot-links a { font-size: 11px; }
+.legal-page .site-foot-copy { font-size: 10.5px; }
 
 @media (max-width: 380px) {
   body.legal-page { font-size: 14px; }
