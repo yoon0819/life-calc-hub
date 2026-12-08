@@ -640,7 +640,7 @@ b, strong { font-weight: 600; }
 .pkg-price b { font-family: var(--serif); font-size: 19px; color: var(--gold-2); }
 .pkg-price s { font-size: 11px; color: var(--paper-4); }
 .sheet-foot { padding-top: 4px; }
-.sheet-fine { font-size: 10px; line-height: 1.55; color: var(--paper-4); margin-top: 9px; text-align: center; }
+.sheet-fine { font-size: 9.5px; line-height: 1.55; color: rgba(246, 240, 228, .3); margin-top: 5px; text-align: center; }
 body.sheet-open .screen--result { overflow: hidden; }
 
 /* 무료/유료 경계를 결과지 맨 위에 밝히는 한 줄 */
@@ -1186,16 +1186,46 @@ html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
 /* 결과지 — 마지막 장 끝 */
 .screen--result .site-foot { margin-top: 30px; }
 
-/* 결제 시트 안의 사업자 요약 */
-.sheet-biz {
-  font-size: 9px; line-height: 1.7; color: rgba(246, 240, 228, .26);
-  margin-top: 8px; text-align: center;
+/* =========================================================
+   접히는 사업자 정보 푸터 (랜딩·결과지)
+   기본은 브랜드 + 약관 링크 + '사업자 정보 ›' 버튼까지만.
+   버튼을 누르면 사업자 정보 7항목이 아래로 열린다.
+   ========================================================= */
+.site-foot--fold { padding-top: 14px; padding-bottom: calc(20px + var(--safe-b)); }
+.site-foot-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.site-foot--fold .site-foot-brand { margin-bottom: 0; }
+.site-foot-toggle {
+  display: inline-flex; align-items: center; gap: 3px; flex: none;
+  padding: 5px 0; border: 0; background: none;
+  font-family: var(--sans); font-size: 9.5px; letter-spacing: .02em;
+  color: rgba(246, 240, 228, .46); white-space: nowrap;
+  transition: color .2s ease;
 }
-.sheet-biz a { color: rgba(246, 240, 228, .45); }
-.sheet-links { margin-top: 7px; text-align: center; font-size: 9.5px; color: rgba(246, 240, 228, .3); }
-.sheet-links a { color: rgba(246, 240, 228, .5); text-decoration: none; }
-.sheet-links a:hover { color: var(--gold-2); }
-.sheet-links i { display: inline-block; width: 1px; height: 8px; background: rgba(246, 240, 228, .18); margin: 0 6px; vertical-align: -1px; }
+.site-foot-toggle:hover { color: var(--gold-2); }
+.site-foot-toggle svg { width: 11px; height: 11px; opacity: .7; transition: transform .22s ease; }
+.site-foot-toggle[aria-expanded="true"] { color: var(--gold-2); }
+.site-foot-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.site-foot--fold .site-foot-links { margin: 6px 0 0; }
+.site-foot-biz { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(246, 240, 228, .07); animation: fadeIn .2s ease both; }
+.site-foot-biz[hidden] { display: none; }
+.site-foot-biz dl { display: grid; gap: 2px; margin: 0; }
+.site-foot-biz dl > div { display: grid; grid-template-columns: 76px 1fr; gap: 10px; }
+.site-foot-biz dt { color: rgba(246, 240, 228, .32); }
+.site-foot-biz dd { margin: 0; color: rgba(246, 240, 228, .72); word-break: keep-all; }
+.site-foot-note { margin-top: 10px; font-size: 9.5px; line-height: 1.7; color: rgba(246, 240, 228, .46); }
+.site-foot-biz .site-foot-copy { margin-top: 7px; }
+
+/* 랜딩 압축형 + 접기 */
+.landing-cta .site-foot--fold { padding-top: 11px; padding-bottom: 0; }
+.landing-cta .site-foot--fold .site-foot-brand { margin-bottom: 0; }
+
+/* 결제 시트 — 약관 동의 한 줄 */
+.sheet-agree {
+  margin-top: 9px; text-align: center;
+  font-size: 10px; line-height: 1.6; color: rgba(246, 240, 228, .44);
+}
+.sheet-agree a { color: rgba(246, 240, 228, .72); text-decoration: none; border-bottom: 1px solid rgba(246, 240, 228, .22); }
+.sheet-agree a:hover { color: var(--gold-2); border-bottom-color: var(--gold-dim); }
 
 /* 입력 화면 아래 약관 링크 */
 .foot-links { margin-top: 7px; text-align: center; font-size: 9.5px; color: rgba(246, 240, 228, .3); }
@@ -1208,6 +1238,5 @@ html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
   .landing-cta .site-foot { padding-top: 9px; }
 }
 @media (max-height: 620px) {
-  .landing-cta .site-foot-brand { display: none; }
   .landing-cta .site-foot-copy { font-size: 9px; }
 }

@@ -895,26 +895,33 @@
       '<button class="btn btn--gold btn--sm" data-act="restart">다른 사주 보기</button>' +
       '</div>' +
       '</section>' +
-      /* 사업자 정보 · 약관 — 전자상거래법·PG 심사 요건 (랜딩과 같은 모양) */
-      '<footer class="site-foot">' +
+      /* 사업자 정보 · 약관 — 전자상거래법·PG 심사 요건 (랜딩과 같은 모양, 기본은 접힌 상태) */
+      '<footer class="site-foot site-foot--fold">' +
+      '<div class="site-foot-head">' +
       '<div class="site-foot-brand"><b>무신당</b><span>巫信堂 · 만세력 사주</span></div>' +
-      '<p class="site-foot-info">' +
-      '<span>상호 <b>주식회사 에이엔티컴퍼니</b></span>' +
-      '<span>대표 <b>변봉교</b></span>' +
-      '<span>사업자등록번호 <b>684-86-02474</b></span>' +
-      '<span>통신판매업신고 <b>제 2026-부산금정-0549 호</b></span>' +
-      '</p>' +
-      '<p class="site-foot-info">' +
-      '<span>사업장 소재지 <b>부산광역시 금정구 구서중앙로 42, 1층 (구서동)</b></span>' +
-      '<span>고객센터 <a href="tel:+821093639794">010-9363-9794</a></span>' +
-      '<span><a href="mailto:taki0819@naver.com">taki0819@naver.com</a></span>' +
-      '</p>' +
+      '<button class="site-foot-toggle" type="button" data-foot-toggle aria-expanded="false" aria-controls="footBizResult">' +
+      '<span>무신당 사업자 정보</span>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>' +
+      '</div>' +
       '<nav class="site-foot-links" aria-label="약관 및 정책">' +
       '<a href="/terms">이용약관</a><i aria-hidden="true"></i>' +
       '<a href="/privacy" class="is-key">개인정보처리방침</a><i aria-hidden="true"></i>' +
       '<a href="/refund">환불규정</a>' +
       '</nav>' +
+      '<div class="site-foot-biz" id="footBizResult" hidden>' +
+      '<dl>' +
+      '<div><dt>상호</dt><dd>주식회사 에이엔티컴퍼니</dd></div>' +
+      '<div><dt>대표</dt><dd>변봉교</dd></div>' +
+      '<div><dt>사업자등록번호</dt><dd>684-86-02474</dd></div>' +
+      '<div><dt>통신판매업신고</dt><dd>제 2026-부산금정-0549 호</dd></div>' +
+      '<div><dt>사업장 소재지</dt><dd>부산광역시 금정구 구서중앙로 42, 1층 (구서동)</dd></div>' +
+      '<div><dt>고객센터</dt><dd><a href="tel:+821093639794">010-9363-9794</a></dd></div>' +
+      '<div><dt>이메일</dt><dd><a href="mailto:taki0819@naver.com">taki0819@naver.com</a></dd></div>' +
+      '</dl>' +
+      '<p class="site-foot-note">전화 상담 없이 이메일·메시지로 안내해요.</p>' +
       '<p class="site-foot-copy">이 풀이는 사주명리와 만세력을 바탕으로 한 재미·참고용 콘텐츠이며, 의료·법률·투자 판단의 근거가 아닙니다. ⓒ 무신당</p>' +
+      '</div>' +
       '</footer>';
 
     $('#resultBody').innerHTML = html;
@@ -1373,10 +1380,8 @@
       '</div>' +
       '<div class="sheet-foot">' +
       '<button class="btn btn--gold" type="button" id="payBtn"><span id="payBtnTxt">' + E.josaRo(CONFIG.PAYWALL_PRICE) + ' 결제하기</span><span class="arrow">→</span></button>' +
-      '<p class="sheet-keep">산 풀이는 계속 다시 볼 수 있다 · 다른 고민은 새로 결제한다</p>' +
-      '<p class="sheet-fine">결제 후 결과지의 열람을 시작하면 청약철회가 제한된다. 열람 전이거나 시스템 오류로 제공되지 않으면 전액 환불한다.</p>' +
-      '<p class="sheet-links"><a href="/terms" target="_blank" rel="noopener">이용약관</a><i aria-hidden="true"></i><a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a><i aria-hidden="true"></i><a href="/refund" target="_blank" rel="noopener">환불규정</a></p>' +
-      '<p class="sheet-biz">주식회사 에이엔티컴퍼니 · 대표 변봉교 · 사업자등록번호 684-86-02474<br>통신판매업신고 제 2026-부산금정-0549 호 · 고객센터 010-9363-9794 · taki0819@naver.com</p>' +
+      '<p class="sheet-agree">결제 시 <a href="/terms" target="_blank" rel="noopener">이용약관</a>·<a href="/refund" target="_blank" rel="noopener">환불규정</a>에 동의한 것으로 간주됩니다.</p>' +
+      '<p class="sheet-fine">열람을 시작하면 청약철회가 제한되고, 열람 전이거나 시스템 오류로 제공되지 않으면 전액 환불합니다.</p>' +
       '</div>' +
       '</div>';
     document.body.appendChild(wrap);
@@ -1697,9 +1702,27 @@
     toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 2600);
   }
 
+  /* ============ 접히는 사업자 정보 푸터 ============
+     랜딩·결과지 모두 같은 마크업을 쓰고, 결과지는 다시 그려지므로
+     문서 하나에 위임을 걸어 두면 두 화면 다에서 열린다. */
+  function initFoot() {
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('[data-foot-toggle]') : null;
+      if (!btn) return;
+      var foot = btn.closest('.site-foot');
+      var box = foot && foot.querySelector('.site-foot-biz');
+      if (!box) return;
+      var open = box.hidden;
+      box.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      track('biz_info_toggle', { open: open });
+    });
+  }
+
   /* ============ 시작 ============ */
   function boot() {
     initLanding();
+    initFoot();
     initForm();
     goStep(1);
     showScreen('landing');
