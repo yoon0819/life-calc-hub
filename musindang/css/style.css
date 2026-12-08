@@ -1233,10 +1233,10 @@ html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
 
 /* 결제 시트 — 약관 동의 한 줄 */
 .sheet-agree {
-  margin-top: 9px; text-align: center;
-  font-size: 10px; line-height: 1.6; color: rgba(246, 240, 228, .44);
+  margin-top: 10px; text-align: center;
+  font-size: 10.5px; line-height: 1.6; color: rgba(246, 240, 228, .56);
 }
-.sheet-agree a { color: rgba(246, 240, 228, .72); text-decoration: none; border-bottom: 1px solid rgba(246, 240, 228, .22); }
+.sheet-agree a { color: rgba(246, 240, 228, .84); text-decoration: none; border-bottom: 1px solid rgba(246, 240, 228, .3); }
 .sheet-agree a:hover { color: var(--gold-2); border-bottom-color: var(--gold-dim); }
 
 /* 입력 화면 아래 약관 링크 */
