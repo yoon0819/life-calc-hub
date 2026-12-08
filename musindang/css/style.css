@@ -139,7 +139,23 @@ b, strong { font-weight: 600; }
 /* =========================================================
    랜딩
    ========================================================= */
-.screen--landing { justify-content: space-between; }
+/* 첫 화면은 한 장(히어로)을 꽉 채우고, 사업자 정보 푸터는 아래로 이어져 스크롤하면 보인다 */
+.screen--landing {
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--ink);
+  scrollbar-width: none;
+}
+.screen--landing::-webkit-scrollbar { width: 0; height: 0; }
+.landing-hero {
+  position: relative;
+  min-height: 100%;
+  display: flex; flex-direction: column; justify-content: space-between;
+  overflow: hidden;
+}
 
 .landing-media { position: absolute; top: 0; left: 0; right: 0; height: 66%; z-index: 0; overflow: hidden; background: #08080a; }
 .landing-media img {
@@ -218,7 +234,7 @@ b, strong { font-weight: 600; }
 
 .landing-cta {
   position: relative; z-index: 3;
-  padding: 22px var(--pad) calc(20px + var(--safe-b));
+  padding: 22px var(--pad) calc(18px + var(--safe-b));
   display: flex; flex-direction: column; gap: 10px;
 }
 
@@ -1173,15 +1189,15 @@ html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
 .site-foot-links i { width: 1px; height: 8px; background: rgba(246, 240, 228, .16); }
 .site-foot-copy { font-size: 9.5px; line-height: 1.75; color: rgba(246, 240, 228, .34); }
 
-/* 랜딩 — 화면 아래 붙는 압축형 */
-.landing-cta .site-foot {
-  margin-top: 4px;
-  padding: 12px 0 0;
-  border-top: 1px solid rgba(246, 240, 228, .08);
-  background: none;
+/* 랜딩 — 첫 화면(히어로) 아래에 이어지는 푸터 · 스크롤하면 나온다 */
+.screen--landing > .site-foot {
+  position: relative; z-index: 3;
+  margin-top: 0;
+  padding: 16px var(--pad) calc(22px + var(--safe-b));
+  border-top: 1px solid rgba(246, 240, 228, .07);
+  background: var(--ink);
 }
-.landing-cta .site-foot-brand { margin-bottom: 4px; }
-.landing-cta .site-foot-info { gap: 0 8px; font-size: 10px; }
+.screen--landing > .site-foot .site-foot-brand { margin-bottom: 0; }
 
 /* 결과지 — 마지막 장 끝 */
 .screen--result .site-foot { margin-top: 30px; }
@@ -1215,27 +1231,7 @@ html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
 .site-foot-note { margin-top: 10px; font-size: 9.5px; line-height: 1.7; color: rgba(246, 240, 228, .46); }
 .site-foot-biz .site-foot-copy { margin-top: 7px; }
 
-/* 랜딩 압축형 + 접기 */
-.landing-cta .site-foot--fold { padding-top: 11px; padding-bottom: 0; }
-.landing-cta .site-foot--fold .site-foot-brand { margin-bottom: 0; }
-
-/* 랜딩은 한 화면짜리라 펼쳐도 화면이 밀리지 않게 사업자 정보를 위로 띄운다.
-   (결과지는 긴 스크롤 페이지라 그냥 아래로 펼친다) */
-.landing-cta .site-foot-biz {
-  position: absolute; left: 0; right: 0; bottom: calc(100% - 4px);
-  margin: 0; padding: 13px 14px 12px;
-  border: 1px solid rgba(246, 240, 228, .08);
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(11, 10, 13, .975), rgba(8, 8, 10, 1));
-  box-shadow: 0 14px 38px rgba(0, 0, 0, .6);
-  backdrop-filter: blur(14px);
-}
-/* 패널 위 가장자리로 글자가 반쯤 걸리지 않게 위쪽을 부드럽게 가린다 */
-.landing-cta .site-foot-biz::before {
-  content: ''; position: absolute; left: -1px; right: -1px; bottom: 100%;
-  height: 26px; pointer-events: none;
-  background: linear-gradient(180deg, rgba(9, 9, 11, 0) 0%, rgba(9, 9, 11, .62) 60%, rgba(11, 10, 13, .99) 100%);
-}
+/* 랜딩의 사업자 정보도 결과지처럼 아래로 자연스럽게 펼쳐진다(스크롤 페이지). */
 
 /* 결제 시트 — 약관 동의 한 줄 */
 .sheet-agree {
@@ -1251,10 +1247,7 @@ html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
 .foot-links a:hover { color: var(--gold-2); }
 .foot-links i { display: inline-block; width: 1px; height: 8px; background: rgba(246, 240, 228, .16); margin: 0 6px; vertical-align: -1px; }
 
-/* 아주 작은 화면에서는 랜딩 푸터를 한 단계 더 줄인다 */
+/* 아주 작은 화면에서는 푸터 여백을 한 단계 더 줄인다 */
 @media (max-height: 700px) {
-  .landing-cta .site-foot { padding-top: 9px; }
-}
-@media (max-height: 620px) {
-  .landing-cta .site-foot-copy { font-size: 9px; }
+  .screen--landing > .site-foot { padding-top: 12px; }
 }

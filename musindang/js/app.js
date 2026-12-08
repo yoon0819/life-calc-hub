@@ -1716,6 +1716,14 @@
       box.hidden = !open;
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       track('biz_info_toggle', { open: open });
+      /* 랜딩은 스크롤 페이지라, 펼친 패널이 화면 아래로 잘리면 그만큼 내려 준다 */
+      var scr = foot.closest ? foot.closest('.screen--landing') : null;
+      if (open && scr) {
+        setTimeout(function () {
+          var need = box.getBoundingClientRect().bottom - scr.getBoundingClientRect().bottom + 14;
+          if (need > 0) scr.scrollBy({ top: need, behavior: 'smooth' });
+        }, 60);
+      }
     });
   }
 

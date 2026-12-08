@@ -105,71 +105,74 @@
 
   <!-- ================= 랜딩 ================= -->
   <section class="screen screen--landing is-active" id="screenLanding" aria-label="무신당 소개">
-    <div class="landing-media">
-      <img src="assets/persona-4x5.jpg" alt="한복을 입은 무신당 사주 선생님" id="landingPhoto">
-      <div class="landing-veil"></div>
-      <div class="landing-glow" aria-hidden="true"></div>
-    </div>
-
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-seal"><img src="assets/emblem.webp" alt=""></span>
-        <span class="brand-txt">
-          <b>무신당</b>
-          <i>巫信堂 · 만세력 사주</i>
-        </span>
+    <!-- 첫 화면(히어로) — 화면 한 장을 꽉 채우고, 사업자 정보 푸터는 그 아래로 이어진다 -->
+    <div class="landing-hero">
+      <div class="landing-media">
+        <img src="assets/persona-4x5.jpg" alt="한복을 입은 무신당 사주 선생님" id="landingPhoto">
+        <div class="landing-veil"></div>
+        <div class="landing-glow" aria-hidden="true"></div>
       </div>
-      <span class="topbar-year">2027 <b>丁未</b></span>
-    </header>
 
-    <div class="landing-copy">
-      <p class="eyebrow"><span class="eyebrow-line"></span>2027 정미년 · 신년운세</p>
-      <h1 class="landing-title">
-        금전줄 터지는 달은<br>따로 있단다.
-        <span class="landing-title-sub">네 사주에 이미 다 비친다.</span>
-      </h1>
-      <p class="landing-desc">절기까지 맞춰 세운 네 사주팔자 여덟 글자.<br>거기서 2027년의 돈과 자리와 인연을 읽어 준다.</p>
-    </div>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-seal"><img src="assets/emblem.webp" alt=""></span>
+          <span class="brand-txt">
+            <b>무신당</b>
+            <i>巫信堂 · 만세력 사주</i>
+          </span>
+        </div>
+        <span class="topbar-year">2027 <b>丁未</b></span>
+      </header>
 
-    <div class="landing-cta">
-      <button class="btn btn--gold" data-intent="newyear">
-        <span>무료로 내 사주 8글자 보기</span><span class="arrow">→</span>
-      </button>
-      <p class="cta-sub">사주팔자·오행·2027 총운까지 무료 · 고민별 풀이는 3,900원</p>
-      <div class="trust">
-        <span>절기 기준 만세력</span><i></i><span>사주팔자 8글자</span><i></i><span>3분</span>
+      <div class="landing-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span>2027 정미년 · 신년운세</p>
+        <h1 class="landing-title">
+          금전줄 터지는 달은<br>따로 있단다.
+          <span class="landing-title-sub">네 사주에 이미 다 비친다.</span>
+        </h1>
+        <p class="landing-desc">절기까지 맞춰 세운 네 사주팔자 여덟 글자.<br>거기서 2027년의 돈과 자리와 인연을 읽어 준다.</p>
       </div>
-      <button class="last-link" id="btnLast" hidden>지난번에 본 사주 이어 보기</button>
 
-      <!-- 사업자 정보 · 약관 (전자상거래법·PG 심사 요건) — 기본은 접힌 상태 -->
-      <footer class="site-foot site-foot--fold">
-        <div class="site-foot-head">
-          <div class="site-foot-brand"><b>무신당</b><span>巫信堂 · 만세력 사주</span></div>
-          <button class="site-foot-toggle" type="button" data-foot-toggle aria-expanded="false" aria-controls="footBizLanding">
-            <span>무신당 사업자 정보</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+      <div class="landing-cta">
+        <button class="btn btn--gold" data-intent="newyear">
+          <span>무료로 내 사주 8글자 보기</span><span class="arrow">→</span>
+        </button>
+        <p class="cta-sub">사주팔자·오행·2027 총운까지 무료 · 고민별 풀이는 3,900원</p>
+        <div class="trust">
+          <span>절기 기준 만세력</span><i></i><span>사주팔자 8글자</span><i></i><span>3분</span>
         </div>
-        <nav class="site-foot-links" aria-label="약관 및 정책">
-          <a href="/terms">이용약관</a><i aria-hidden="true"></i>
-          <a href="/privacy" class="is-key">개인정보처리방침</a><i aria-hidden="true"></i>
-          <a href="/refund">환불규정</a>
-        </nav>
-        <div class="site-foot-biz" id="footBizLanding" hidden>
-          <dl>
-            <div><dt>상호</dt><dd>주식회사 에이엔티컴퍼니</dd></div>
-            <div><dt>대표</dt><dd>변봉교</dd></div>
-            <div><dt>사업자등록번호</dt><dd>684-86-02474</dd></div>
-            <div><dt>통신판매업신고</dt><dd>제 2026-부산금정-0549 호</dd></div>
-            <div><dt>사업장 소재지</dt><dd>부산광역시 금정구 구서중앙로 42, 1층 (구서동)</dd></div>
-            <div><dt>고객센터</dt><dd><a href="tel:+821093639794">010-9363-9794</a></dd></div>
-            <div><dt>이메일</dt><dd><a href="mailto:taki0819@naver.com">taki0819@naver.com</a></dd></div>
-          </dl>
-          <p class="site-foot-note">전화 상담 없이 이메일·메시지로 안내해요.</p>
-          <p class="site-foot-copy">이 풀이는 사주명리와 만세력을 바탕으로 한 재미·참고용 콘텐츠이며, 의료·법률·투자 판단의 근거가 아닙니다. ⓒ 무신당</p>
-        </div>
-      </footer>
+        <button class="last-link" id="btnLast" hidden>지난번에 본 사주 이어 보기</button>
+      </div>
     </div>
+
+    <!-- 사업자 정보 · 약관 (전자상거래법·PG 심사 요건) — 기본은 접힌 상태, 첫 화면 아래에 이어짐 -->
+    <footer class="site-foot site-foot--fold">
+      <div class="site-foot-head">
+        <div class="site-foot-brand"><b>무신당</b><span>巫信堂 · 만세력 사주</span></div>
+        <button class="site-foot-toggle" type="button" data-foot-toggle aria-expanded="false" aria-controls="footBizLanding">
+          <span>무신당 사업자 정보</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <nav class="site-foot-links" aria-label="약관 및 정책">
+        <a href="/terms">이용약관</a><i aria-hidden="true"></i>
+        <a href="/privacy" class="is-key">개인정보처리방침</a><i aria-hidden="true"></i>
+        <a href="/refund">환불규정</a>
+      </nav>
+      <div class="site-foot-biz" id="footBizLanding" hidden>
+        <dl>
+          <div><dt>상호</dt><dd>주식회사 에이엔티컴퍼니</dd></div>
+          <div><dt>대표</dt><dd>변봉교</dd></div>
+          <div><dt>사업자등록번호</dt><dd>684-86-02474</dd></div>
+          <div><dt>통신판매업신고</dt><dd>제 2026-부산금정-0549 호</dd></div>
+          <div><dt>사업장 소재지</dt><dd>부산광역시 금정구 구서중앙로 42, 1층 (구서동)</dd></div>
+          <div><dt>고객센터</dt><dd><a href="tel:+821093639794">010-9363-9794</a></dd></div>
+          <div><dt>이메일</dt><dd><a href="mailto:taki0819@naver.com">taki0819@naver.com</a></dd></div>
+        </dl>
+        <p class="site-foot-note">전화 상담 없이 이메일·메시지로 안내해요.</p>
+        <p class="site-foot-copy">이 풀이는 사주명리와 만세력을 바탕으로 한 재미·참고용 콘텐츠이며, 의료·법률·투자 판단의 근거가 아닙니다. ⓒ 무신당</p>
+      </div>
+    </footer>
   </section>
 
   <!-- ================= 입력 ================= -->
