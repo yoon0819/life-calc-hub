@@ -1206,5 +1206,8 @@ html[data-paywall="on"] .gate:not(.is-locked) .gate-open { display: flex; }
 /* 아주 작은 화면에서는 랜딩 푸터를 한 단계 더 줄인다 */
 @media (max-height: 700px) {
   .landing-cta .site-foot { padding-top: 9px; }
+}
+@media (max-height: 620px) {
   .landing-cta .site-foot-brand { display: none; }
+  .landing-cta .site-foot-copy { font-size: 9px; }
 }
