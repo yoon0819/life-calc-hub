@@ -260,7 +260,7 @@
   function handleCtaIntent(intent) {
     /* click 과 pointerup 이 겹쳐 두 번 열리지 않게 */
     var now = Date.now();
-    if (now - lastCtaAt < 700) return;
+    if (now - lastCtaAt < 400) return;
     lastCtaAt = now;
     startFromLanding(intent);
   }
