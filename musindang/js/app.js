@@ -50,7 +50,7 @@
     PAYWALL_ITEMS: [
       {
         id: 'one', tag: '단품', count: 1, name: '고민 하나 정밀 풀이',
-        includes: '내가 고른 고민 하나 — 고민별 풀이·열두 달 흐름·최고의 달·길일·개운 처방·대운·직답 전체',
+        includes: '내가 고른 고민 하나 — 2027 총운·고민별 풀이·열두 달 흐름·최고의 달·길일·개운 처방·대운·직답 전체',
         price: 3900
       },
       {
@@ -752,9 +752,9 @@
       });
       if (state.intent === 'money') {
         setTimeout(function () {
-          /* 잠긴 五는 접혀 있으니 지금 보이는 쪽(四 대표 잠금 카드)으로 내린다 */
+          /* 잠긴 동안에는 三·四·五가 접히거나 가려져 있으니, 지금 보이는 잠금 카드(三)로 내린다 */
           var m = $('#secMoney');
-          var el = (m && m.offsetHeight) ? m : $('#secConcern');
+          var el = (m && m.offsetHeight) ? m : ($('#secYear') || $('#secConcern'));
           var scr = $('#screenResult');
           if (el && scr) scr.scrollTo({ top: el.offsetTop - 12, behavior: 'smooth' });
         }, 520);
@@ -868,6 +868,9 @@
     /* 이 사주에서 지금 고민이 열려 있는지 — 잠금 카드의 모양이 여기서 갈린다 */
     state.chartKey = U.chartKeyOf(c);
     var paid = !!CONFIG.PAYWALL_ENABLED;
+    /* 무료 구간은 一 원국·二 오행까지다. 三 총운부터 잠기므로 표지(hero)도
+       잠긴 동안에는 2027 판정을 미리 말하지 않는다. */
+    var yearOpen = !paid || U.isUnlocked(state.chartKey, concern);
 
     var others = D.CONCERN_ORDER.filter(function (k) { return k !== concern; }).map(function (k) {
       var ob = E.concernBlocks(c, k);
@@ -893,23 +896,24 @@
       '<em>' + esc(prof.theme.sectionKicker) + ' · ' + esc(prof.indexLabel) + '</em>' +
       '</div>' +
 
-      /* hero */
+      /* hero — 잠긴 동안에는 2027의 판정(제목·점수·한 줄)을 미리 밝히지 않는다.
+         표지에는 무료 구간(一 원국·二 오행)에서 이미 읽히는 사실만 남긴다. */
       '<section class="hero">' +
-      '<p class="hero-eyebrow">' + name + ' 님의 2027 정미년 · <b class="eyebrow-key">' + esc(prof.title) + '</b></p>' +
-      '<h1 class="hero-title">' + esc(prof.heroTitle) + '</h1>' +
+      '<p class="hero-eyebrow">' + name + ' 님의 2027 정미년 · <b class="eyebrow-key">' + esc(yearOpen ? prof.title : prof.label) + '</b></p>' +
+      '<h1 class="hero-title">' + (yearOpen ? esc(prof.heroTitle) : '여덟 글자와<br>오행의 무게') + '</h1>' +
       '<p class="hero-sub">' + esc(prof.heroSub) + '</p>' +
       '<div class="chips">' +
       '<span class="chip chip--key">고른 고민 · ' + esc(prof.label) + '</span>' +
-      '<span class="chip">' + esc(prof.indexLabel) + ' <b>' + prof.index + '</b>점</span>' +
-      prof.chips.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') +
+      (yearOpen ? '<span class="chip">' + esc(prof.indexLabel) + ' <b>' + prof.index + '</b>점</span>' : '') +
+      (yearOpen ? prof.chips : prof.chips.filter(function (t) { return t !== c.year2027.title; })).map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') +
       '</div>' +
-      '<div class="hero-quote">' + name + ' 님, ' + esc(prof.heroQuote) + '</div>' +
+      (yearOpen ? '<div class="hero-quote">' + name + ' 님, ' + esc(prof.heroQuote) + '</div>' : '') +
       '</section>' +
 
-      /* 무료/유료 경계를 결과지 맨 위에서 먼저 밝힌다 */
+      /* 무료/유료 경계를 결과지 맨 위에서 먼저 밝힌다 (무료 = 一 원국 · 二 오행) */
       '<div class="split-note">' +
-      '<span><b>무료</b> 사주팔자·오행·2027 총운</span>' +
-      '<span class="split-note-paid"><b>' + CONFIG.PAYWALL_PRICE + '</b> 고민별 풀이부터 직답까지</span>' +
+      '<span><b>무료</b> 사주팔자·오행의 무게</span>' +
+      '<span class="split-note-paid"><b>' + CONFIG.PAYWALL_PRICE + '</b> 2027 총운부터 고민 풀이·직답까지</span>' +
       '</div>' +
 
       /* 一 사주 원국 */
@@ -959,8 +963,9 @@
       '</div>' +
       '</section>' +
 
-      /* 三 2027 총운 */
-      '<section class="section reveal">' +
+      /* 三 2027 총운 — 여기서부터 유료다. 잠금 카드는 이 자리에 한 장만 선다. */
+      '<section class="section gate reveal" id="secYear" data-gate="premium" data-gate-id="section3">' +
+      '<div class="gate-inner">' +
       '<div class="sec-head"><span class="sec-num">三</span><span class="sec-kicker">2027 정미년 · ' + esc(prof.label) + '</span></div>' +
       '<h2 class="sec-title">' + esc(prof.heroTitle) + '</h2>' +
       '<p class="sec-desc">丁未年 · ' + name + ' 님의 일간에 丁은 <b>' + y.stemGod + '</b>, 未는 <b>' + E.josaRo(y.branchGod) + '</b> 들어온다.</p>' +
@@ -986,10 +991,11 @@
       '<div class="year-item"><h4>' + esc(prof.year.label) + '</h4><p>' + prof.year.open + '</p></div>' +
       '<div class="year-item year-item--warn"><h4>조심할 것</h4><p>' + prof.year.watch + '</p></div>' +
       '</div></div>' +
+      '</div>' + lockHTML(prof, concern) +
       '</section>' +
 
-      /* 四 고민별 풀이 — 四부터 八까지가 유료다. 잠금 카드는 이 자리에 한 장만 선다. */
-      '<section class="section gate reveal" id="secConcern" data-gate="premium" data-gate-id="section4">' +
+      /* 四 고민별 풀이 — 三과 함께 잠긴다(잠긴 동안 섹션째 접힌다) */
+      '<section class="section gate gate--sub reveal" id="secConcern" data-gate="premium" data-gate-id="section4">' +
       '<div class="gate-inner">' +
       '<div class="sec-head"><span class="sec-num">四</span><span class="sec-kicker">' + esc(cb.kicker) + '</span></div>' +
       '<h2 class="sec-title">' + cb.title + '</h2>' +
@@ -1002,7 +1008,7 @@
       }).join('') + '</div>' +
       '<p class="acc-hint">' + (paid ? '다른 고민은 하나씩 따로 연단다. 산 고민은 계속 다시 볼 수 있고.' : '다른 고민으로 본 2027년도 접어 두었어. 눌러서 펼쳐 보거라.') + '</p>' +
       '<div class="accordion">' + others + '</div>' +
-      '</div>' + lockHTML(prof, concern) +
+      '</div>' +
       '</section>' +
 
       /* 五 고민별 월운 */
@@ -1194,9 +1200,9 @@
   }
 
   /* ============ 잠금 카드 ============
-     판매 단위는 고민 하나다. 이제 四~八이 통째로 유료라, 잠금 카드는
-     결과지에 딱 한 장만 선다 — 三 총운 바로 아래에서 무엇이 열리는지 한눈에 보여 준다.
-     (五·六·七·八에는 잠금 줄·카드를 두지 않는다. 같은 결제를 여러 번 권하는 꼴이 된다) */
+     판매 단위는 고민 하나다. 이제 三 총운부터 八까지가 통째로 유료라, 잠금 카드는
+     결과지에 딱 한 장만 선다 — 二 오행 바로 아래에서 무엇이 열리는지 한눈에 보여 준다.
+     (四·五·六·七·八에는 잠금 줄·카드를 두지 않는다. 같은 결제를 여러 번 권하는 꼴이 된다) */
   function lockHTML(prof, concern) {
     var key = concern || (prof && prof.key) || nowConcern();
     var label = (prof && prof.label) || (D.CONCERNS[key] ? D.CONCERNS[key].label : '고민');
@@ -1206,13 +1212,14 @@
       '<span class="lock-badge">◆ ' + CONFIG.PAYWALL_UNIT + ' 풀이</span>' +
       '<h4>' + esc(label) + ' 풀이 · ' + CONFIG.PAYWALL_PRICE + '</h4>' +
       '<ul class="tease">' +
+      '<li><b>三</b> 2027 총운 — 점수와 판정, 조심할 것</li>' +
       '<li><b>四</b> 고민별 핵심 풀이 — 지금 막힌 곳을 어디서 어떻게 뚫는지</li>' +
       '<li><b>五</b> 열두 달 시점 — 크게 열리는 달과 조심할 달, 그 달의 길일</li>' +
       '<li><b>六</b> 개운 처방 — 빈 기운을 채우는 색·방위·음식 세 가지</li>' +
       '<li><b>七</b> 대운 — 10년 계절과 지금 서 있는 자리</li>' +
       (asked ? '<li><b>八</b> 직접 물은 말 — 네가 적은 질문에 대한 직답</li>' : '') +
       '</ul>' +
-      '<p class="lock-note">' + esc(label) + ' 하나를 열면 四부터 ' + (asked ? '八' : '七') + '까지 이어서 펼쳐진다.</p>' +
+      '<p class="lock-note">' + esc(label) + ' 하나를 열면 三부터 ' + (asked ? '八' : '七') + '까지 이어서 펼쳐진다.</p>' +
       '<button class="btn btn--gold" data-act="unlock" data-concern="' + esc(key) + '"><span>' + priceOpen + '</span><span class="arrow">→</span></button>' +
       '<p class="lock-keep">산 풀이는 계속 다시 볼 수 있다 · 다른 고민은 새로 결제한다</p>' +
       ownedHTML(key) +
