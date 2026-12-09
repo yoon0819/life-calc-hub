@@ -86,9 +86,11 @@
 
   /* ============ GA4 이벤트 ============
      index.html의 gtag.js가 로드되지 않았거나(광고 차단 등) 아직 준비되지 않았으면
-     조용히 넘어간다. 추적 실패가 앱 동작을 막지 않도록 전부 try/catch 안에서만 부른다. */
+     조용히 넘어간다. 추적 실패가 앱 동작을 막지 않도록 전부 try/catch 안에서만 부른다.
+     ?me=1 로 켠 내부(본인) 접속 플래그가 있으면 어떤 이름의 전송도 내보내지 않는다. */
   function track(name, params) {
     try {
+      if (window.__musindangInternal) return;
       if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
     } catch (e) { /* 추적 실패는 무시 */ }
   }

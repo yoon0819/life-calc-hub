@@ -4,13 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#08080A">
-<!-- Google tag (gtag.js) — GA4: 무신당 사주 / musindang.com -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-GG5M1ECNK2"></script>
+<!-- Google tag (gtag.js) — GA4: 무신당 사주 / musindang.com
+     내부(본인) 접속 제외: musindang.com/?me=1 을 한 번 열면 이 브라우저는 집계에서 빠지고, ?me=0 으로 해제된다.
+     me 값은 주소에서 지우고 localStorage 플래그만 남기며, 플래그가 켜져 있으면 gtag.js 자체를 불러오지 않는다.
+     사이트 동작(만세력 계산·퍼널·결제 화면)은 이 플래그와 무관하다. -->
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-GG5M1ECNK2');
+  (function () {
+    var KEY = 'musindang.internal';
+    var internal = false;
+    try {
+      var sp = new URLSearchParams(window.location.search);
+      var me = sp.get('me');
+      if (me === '1' || me === '0') {
+        try { if (me === '1') localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch (e) {}
+        sp.delete('me');
+        var qs = sp.toString();
+        try {
+          history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+        } catch (e) {}
+      }
+      internal = localStorage.getItem(KEY) === '1';
+    } catch (e) { internal = false; }
+
+    window.__musindangInternal = internal;
+    if (internal) return;
+
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function gtag(){ window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', 'G-GG5M1ECNK2');
+
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=G-GG5M1ECNK2';
+    (document.head || document.documentElement).appendChild(s);
+  })();
 </script>
 <title>무신당 · 2027 정미년 신년운세</title>
 <meta name="description" content="만세력으로 절기까지 맞춰 세운 사주팔자로 읽는 2027 정미년 운세. 사주팔자와 오행의 무게까지는 무료, 2027 총운 판정부터 고민별 풀이·열두 달 시점과 길일·개운 처방·대운·직답은 고민 하나 3,900원.">
@@ -96,7 +124,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=20261209e">
+<link rel="stylesheet" href="css/style.css?v=20261209f">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
 </head>
@@ -352,10 +380,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/lunar.js?v=20261209e"></script>
-<script src="js/data.js?v=20261209e"></script>
-<script src="js/engine.js?v=20261209e"></script>
-<script src="js/unlock.js?v=20261209e"></script>
-<script src="js/app.js?v=20261209e"></script>
+<script src="js/lunar.js?v=20261209f"></script>
+<script src="js/data.js?v=20261209f"></script>
+<script src="js/engine.js?v=20261209f"></script>
+<script src="js/unlock.js?v=20261209f"></script>
+<script src="js/app.js?v=20261209f"></script>
 </body>
 </html>
