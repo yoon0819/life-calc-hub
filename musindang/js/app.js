@@ -65,6 +65,12 @@
 
     ANALYZE_MS: 3600,
     STORE_KEY: 'musindang.input.v1',
+    /* 5단계에서 받은 결과지 수신 연락처 — 사주 입력값과 따로 보관한다(결과지 주소·공유 링크에 섞이지 않게). */
+    LEAD_KEY: 'musindang.lead.v1',
+    /* 연락처를 받아 둘 서버 자리. 비어 있는 동안은 기기에만 저장하고 아무 데도 보내지 않는다.
+       (worker/의 /lead 는 아직 배포되지 않았고, 구글 폼은 오픈 알림 전용이라 섞지 않는다.)
+       값을 채우면 sendLead()가 결과지 진입을 막지 않는 선에서 조용히 보낸다. */
+    LEAD_URL: '',
     BRAND: '무신당'
   };
 
@@ -85,6 +91,77 @@
     } catch (e) { /* 추적 실패는 무시 */ }
   }
 
+  /* ============ 테마 진입 (?topic=love|money|career|health) ============
+     인스타 릴스·프로필 링크에서 고민별로 들어오게 한다.
+     기본 "/" 는 지금처럼 2027 정미년 신년운세(금전줄)을 그대로 둔다. */
+  var TOPICS = {
+    money: {
+      label: '재물·사업',
+      badge: '재물·사업 테마',
+      eyebrow: '2027 정미년 · 재물·사업',
+      title: '금전줄 터지는 달은<br>따로 있단다.',
+      sub: '네 사주에 이미 다 비친다.',
+      desc: '절기까지 맞춰 세운 네 사주팔자 여덟 글자.<br>거기서 2027년 돈이 들어오는 달과 새는 달을 읽어 준다.',
+      cta: '무료로 내 재물운 보기'
+    },
+    love: {
+      label: '연애·결혼',
+      badge: '연애·짝사랑 테마',
+      eyebrow: '2027 정미년 · 연애·인연',
+      title: '인연의 문이 열리는 달은<br>따로 있단다.',
+      sub: '짝사랑도, 새 인연도 다 사주에 비친다.',
+      desc: '절기까지 맞춰 세운 네 사주팔자 여덟 글자.<br>거기서 2027년 인연의 때와 마음이 통하는 달을 읽어 준다.',
+      cta: '무료로 내 인연운 보기'
+    },
+    career: {
+      label: '이직·진로',
+      badge: '이직·진로 테마',
+      eyebrow: '2027 정미년 · 이직·진로',
+      title: '자리가 바뀌는 달은<br>따로 있단다.',
+      sub: '지킬 자리와 떠날 자리, 사주가 가른다.',
+      desc: '절기까지 맞춰 세운 네 사주팔자 여덟 글자.<br>거기서 2027년 옮겨야 할 때와 버텨야 할 때를 읽어 준다.',
+      cta: '무료로 내 진로운 보기'
+    },
+    health: {
+      label: '건강·대인',
+      badge: '건강·대인 테마',
+      eyebrow: '2027 정미년 · 건강·대인',
+      title: '몸이 신호를 보내는 달은<br>따로 있단다.',
+      sub: '아낄 것과 사람 사이, 사주에 다 적혀 있다.',
+      desc: '절기까지 맞춰 세운 네 사주팔자 여덟 글자.<br>거기서 2027년 몸을 아껴야 할 때와 사람 사이의 결을 읽어 준다.',
+      cta: '무료로 내 건강운 보기'
+    }
+  };
+
+  /* 테마를 화면에 입힌다 — 히어로 카피·뱃지·CTA, 테마 카드 선택 표식까지 */
+  function applyTopic(topic) {
+    var t = TOPICS[topic];
+    if (!t) return '';
+    state.intent = topic;
+    state.input.concern = topic;
+    var b = $('#heroBadge'); if (b) { b.textContent = t.badge; b.hidden = false; }
+    var eb = $('#heroEyebrowText'); if (eb) eb.textContent = t.eyebrow;
+    var tm = $('#heroTitleMain'); if (tm) tm.innerHTML = t.title;
+    var ts = $('#heroTitleSub'); if (ts) ts.textContent = t.sub;
+    var d = $('#heroDesc'); if (d) d.innerHTML = t.desc;
+    var c = $('#heroCtaTxt'); if (c) c.textContent = t.cta;
+    $$('.screen--landing [data-intent]').forEach(function (btn) { btn.setAttribute('data-intent', topic); });
+    $$('#topicGrid .topic-card').forEach(function (card) {
+      var on = card.getAttribute('data-topic') === topic;
+      card.classList.toggle('is-on', on);
+      if (on) card.setAttribute('aria-current', 'true'); else card.removeAttribute('aria-current');
+    });
+    document.title = '무신당 · 2027 정미년 ' + t.label + ' 운세';
+    return topic;
+  }
+
+  function topicFromUrl() {
+    var t = '';
+    try { t = (new URLSearchParams(location.search)).get('topic') || ''; } catch (e) { t = ''; }
+    t = String(t).toLowerCase();
+    return TOPICS[t] ? t : '';
+  }
+
   var ICONS = {
     coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3.8v3M12 17.2v3M3.8 12h3M17.2 12h3" stroke-linecap="round"/></svg>',
     compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="8.4"/><path d="M15.2 8.8l-2 4.4-4.4 2 2-4.4 4.4-2z" stroke-linejoin="round"/></svg>',
@@ -98,7 +175,8 @@
     intent: 'newyear',
     input: {
       name: '', gender: null, calendar: 'solar', isLeap: false,
-      year: '', month: '', day: '', hourIndex: null, hourUnknown: false, concern: null, question: ''
+      year: '', month: '', day: '', hourIndex: null, hourUnknown: false, concern: null, question: '',
+      email: '', phone: '', consent: false
     },
     chart: null,
     chartKey: '',
@@ -127,7 +205,7 @@
   function emitStepView() {
     state.stepEnteredAt = (window.performance && performance.now) ? performance.now() : Date.now();
     var n = state.step;
-    if (n < 1 || n > 4) return;
+    if (n < 1 || n > 5) return;
     track('step_view', { step: n });
   }
 
@@ -164,7 +242,9 @@
     $$('[data-intent]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.intent = b.getAttribute('data-intent');
-        if (state.intent === 'money') state.input.concern = 'money';
+        /* 테마로 들어온 상태라면 그 고민이 4단계에 미리 골려 있어야 한다 */
+        if (TOPICS[state.intent]) state.input.concern = state.intent;
+        syncConcernUI();
         /* GA4 — 랜딩의 첫 버튼(깔때기 맨 위) */
         track('cta_click', { place: 'landing', intent: state.intent });
         goStep(1);
@@ -172,7 +252,40 @@
       });
     });
 
+    /* 첫 화면의 작은 안내 — 아래 고민 카드로 내려 준다 */
+    var cue = $('#btnCue');
+    if (cue) {
+      cue.addEventListener('click', function () {
+        var scr = $('#screenLanding'), sec = $('#ldTopics');
+        if (scr && sec) scr.scrollTo({ top: sec.offsetTop - 8, behavior: 'smooth' });
+        track('landing_cue_click', {});
+      });
+    }
+
+    /* 테마별 고민 카드 — 그 고민이 골라진 채로 1단계부터 시작한다 */
+    $$('#topicGrid .topic-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var t = card.getAttribute('data-topic');
+        if (!TOPICS[t]) return;
+        state.input.concern = t;
+        state.intent = t;
+        track('topic_click', { topic: t, place: 'landing' });
+        prefillForm();
+        goStep(1);
+        showScreen('form');
+      });
+    });
+
     refreshLastButton();
+  }
+
+  /* 4단계 고민 카드의 선택 표식만 다시 맞춘다 */
+  function syncConcernUI() {
+    $$('#concernGrid .concern').forEach(function (x) {
+      var on = x.getAttribute('data-concern') === state.input.concern;
+      x.classList.toggle('is-on', on);
+      x.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
   }
 
   /* ============ 폼 초기화 ============ */
@@ -318,6 +431,43 @@
       });
     }
 
+    /* 5단계 — 결과지 받아볼 연락처 */
+    var emailInp = $('#inpEmail'), phoneInp = $('#inpPhone'), agreeInp = $('#inpAgree');
+    if (emailInp) {
+      emailInp.addEventListener('input', function () {
+        state.input.email = this.value.trim();
+        updateNext();
+      });
+      emailInp.addEventListener('blur', function () {
+        state.input.email = this.value.trim();
+        if (this.value && !isValidEmail(this.value)) setContactHint('메일 주소 모양을 다시 한 번 보아라.');
+        else setContactHint('');
+        updateNext();
+      });
+    }
+    if (phoneInp) {
+      phoneInp.addEventListener('input', function () {
+        var digits = this.value.replace(/[^0-9]/g, '').slice(0, 11);
+        var pretty = formatPhone(digits);
+        if (this.value !== pretty) this.value = pretty;
+        state.input.phone = digits;
+        updateNext();
+      });
+      phoneInp.addEventListener('blur', function () {
+        if (this.value && !isValidMobileKR(this.value)) setContactHint('휴대폰 번호는 010으로 시작하는 번호를 적어라.');
+        else setContactHint('');
+        updateNext();
+      });
+    }
+    if (agreeInp) {
+      agreeInp.addEventListener('change', function () {
+        state.input.consent = this.checked;
+        var wrap = $('#agreeWrap');
+        if (wrap) wrap.classList.toggle('is-on', this.checked);
+        updateNext();
+      });
+    }
+
     /* 이동 */
     $('#btnBack').addEventListener('click', function () {
       if (state.step > 1) goStep(state.step - 1);
@@ -325,11 +475,84 @@
     });
     $('#btnCloseForm').addEventListener('click', function () { showScreen('landing'); });
     $('#btnNext').addEventListener('click', function () {
-      if (!stepValid(state.step)) return;
+      if (!stepValid(state.step)) {
+        if (state.step === 5) setContactHint('연락처와 동의를 확인해 주거라.');
+        return;
+      }
       track('step_complete', { step: state.step, elapsed_ms: stepElapsed() });
-      if (state.step < 4) { goStep(state.step + 1); return; }
-      runAnalysis();
+      if (state.step < 5) { goStep(state.step + 1); return; }
+      submitLeadAndAnalyze();
     });
+  }
+
+  /* ============ 5단계 연락처 ============
+     받은 연락처는 기기에만 저장하고, 서버 주소(CONFIG.LEAD_URL)가 비어 있으면
+     아무 데도 보내지 않는다. 어떤 경우에도 결과지 진입을 막지 않는다. */
+  function isValidEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(String(v || '').trim());
+  }
+
+  function isValidMobileKR(v) {
+    var d = String(v || '').replace(/[^0-9]/g, '');
+    return /^01[016789][0-9]{7,8}$/.test(d);
+  }
+
+  function formatPhone(d) {
+    d = String(d || '').replace(/[^0-9]/g, '');
+    if (d.length < 4) return d;
+    if (d.length < 8) return d.slice(0, 3) + '-' + d.slice(3);
+    if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7, 11);
+  }
+
+  var CONTACT_HINT_DEFAULT = '';
+  function setContactHint(msg) {
+    var h = $('#contactHint');
+    if (!h) return;
+    if (!CONTACT_HINT_DEFAULT) CONTACT_HINT_DEFAULT = h.textContent;
+    h.textContent = msg || CONTACT_HINT_DEFAULT;
+    h.classList.toggle('hint--warn', !!msg);
+  }
+
+  function saveLead() {
+    var lead = {
+      email: state.input.email || '',
+      phone: state.input.phone || '',
+      concern: state.input.concern || '',
+      agreedAt: new Date().toISOString()
+    };
+    try { localStorage.setItem(CONFIG.LEAD_KEY, JSON.stringify(lead)); } catch (e) { /* 저장 실패 무시 */ }
+  }
+
+  /* 서버 주소가 채워졌을 때만, 실패해도 조용히 넘어가는 비동기 전송 */
+  function sendLead() {
+    if (!CONFIG.LEAD_URL) return;
+    var body = JSON.stringify({
+      email: state.input.email || '',
+      phone: state.input.phone || '',
+      concern: state.input.concern || 'money',
+      source: state.intent || 'newyear'
+    });
+    try {
+      fetch(CONFIG.LEAD_URL, {
+        method: 'POST', mode: 'no-cors', keepalive: true,
+        headers: { 'Content-Type': 'application/json' }, body: body
+      }).catch(function () { /* 전송 실패는 결과지를 막지 않는다 */ });
+    } catch (e) { /* 전송 실패는 결과지를 막지 않는다 */ }
+  }
+
+  function submitLeadAndAnalyze() {
+    var i = state.input;
+    saveLead();
+    sendLead();
+    track('lead_submit', {
+      concern: i.concern || 'money',
+      source: state.intent || 'newyear',
+      has_email: i.email ? 1 : 0,
+      has_phone: i.phone ? 1 : 0,
+      consent: i.consent ? 1 : 0
+    });
+    runAnalysis();
   }
 
   function syncCalendarUI() {
@@ -406,6 +629,7 @@
     }
     if (n === 3) return i.hourUnknown || i.hourIndex !== null;
     if (n === 4) return !!i.concern;
+    if (n === 5) return isValidEmail(i.email) && isValidMobileKR(i.phone) && !!i.consent;
     return true;
   }
 
@@ -413,11 +637,11 @@
     var ok = stepValid(state.step);
     var btn = $('#btnNext');
     btn.disabled = !ok;
-    $('#btnNextTxt').textContent = state.step < 4 ? '다음' : '내 사주 풀기';
+    $('#btnNextTxt').textContent = state.step < 5 ? '다음' : '내 사주 풀기';
   }
 
   function goStep(n) {
-    state.step = Math.max(1, Math.min(4, n));
+    state.step = Math.max(1, Math.min(5, n));
     $$('.step').forEach(function (el) {
       var s = +el.getAttribute('data-step');
       el.classList.toggle('is-active', s === state.step);
@@ -425,7 +649,7 @@
       if (s === state.step) el.scrollTop = 0;
     });
     $('#stepNow').textContent = '0' + state.step;
-    $('#stepFill').style.width = (state.step / 4 * 100) + '%';
+    $('#stepFill').style.width = (state.step / 5 * 100) + '%';
     $('#btnBack').style.visibility = 'visible';
     updateNext();
     if (state.screen === 'form') emitStepView();
@@ -465,8 +689,11 @@
     state.chart = chart;
 
     try {
+      /* 연락처는 사주 입력값과 섞지 않는다 — 기기에는 LEAD_KEY로 따로 남는다 */
+      var toStore = Object.assign({}, state.input);
+      delete toStore.email; delete toStore.phone; delete toStore.consent;
       localStorage.setItem(CONFIG.STORE_KEY, JSON.stringify({
-        input: Object.assign({}, state.input, { hourIndex: payload.hourIndex, hourUnknown: state.input.hourUnknown })
+        input: Object.assign(toStore, { hourIndex: payload.hourIndex, hourUnknown: state.input.hourUnknown })
       }));
     } catch (e) { /* 저장 실패 무시 */ }
 
@@ -1120,6 +1347,13 @@
     });
     var q = $('#inpQuestion'); if (q) q.value = i.question || '';
     var qc = $('#qCount'); if (qc) qc.textContent = (i.question || '').length;
+    var em = $('#inpEmail'); if (em) em.value = i.email || '';
+    var ph = $('#inpPhone'); if (ph) ph.value = formatPhone(i.phone || '');
+    var ag = $('#inpAgree');
+    if (ag) {
+      ag.checked = !!i.consent;
+      var aw = $('#agreeWrap'); if (aw) aw.classList.toggle('is-on', !!i.consent);
+    }
     syncCalendarUI();
     validateDate();
   }
@@ -1729,6 +1963,10 @@
 
   /* ============ 시작 ============ */
   function boot() {
+    /* ?topic=love 같은 테마 진입 — 폼을 그리기 전에 고민을 골라 둔다 */
+    var topic = topicFromUrl();
+    if (topic) applyTopic(topic);
+
     initLanding();
     initFoot();
     initForm();
