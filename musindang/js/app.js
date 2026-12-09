@@ -1141,7 +1141,8 @@
       /* 마무리 */
       '<section class="closing">' +
       '<div class="closing-seal"><img src="assets/emblem.webp" alt=""></div>' +
-      '<p class="closing-quote">' + closingQuote(c) + '</p>' +
+      /* 잠긴 동안은 2027의 결을 미리 말하는 맺음말을 빼 둔다(三 총운이 유료라) */
+      (yearOpen ? '<p class="closing-quote">' + closingQuote(c) + '</p>' : '') +
       '<p class="closing-sign">巫信堂 · 무신당</p>' +
       '<div class="receipt" data-receipt>' +
       '<button class="btn btn--ghost btn--sm" type="button" data-act="receipt">결과지 PDF로 받기</button>' +
