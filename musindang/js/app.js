@@ -5,7 +5,9 @@
   'use strict';
 
   var D = window.MD_DATA, E = window.MD_ENGINE, U = window.MD_UNLOCK;
-  if (U) U.setConcerns(D.CONCERN_ORDER);
+  /* 앞선 스크립트(data·engine·unlock) 하나가 로드되지 않아도 아래 화면 흐름은 살아 있게 둔다.
+     여기서 예외가 나면 스크립트 전체가 멈춰 버튼이 통째로 죽는다. */
+  try { if (U && D && D.CONCERN_ORDER) U.setConcerns(D.CONCERN_ORDER); } catch (e) { /* 무시 */ }
 
   /* ============ 설정 ============ */
   var CONFIG = {
@@ -89,6 +91,19 @@
     try {
       if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
     } catch (e) { /* 추적 실패는 무시 */ }
+  }
+
+  /* ============ 초기화 방어 ============
+     iOS 인앱 브라우저(인스타·카카오·페북)의 WKWebView 에서는
+     localStorage·URLSearchParams·history·서드파티 스크립트가 예외를 던지거나
+     의존 스크립트가 늦게/못 불러와지는 일이 있다.
+     초기화 한 단계가 실패해도 나머지 단계와 버튼 이벤트가 살아 있도록,
+     모든 초기화 호출은 이 함수를 거친다. */
+  function safe(label, fn) {
+    try { return fn(); } catch (e) {
+      try { console.warn('[musindang] 초기화 실패: ' + label, e); } catch (_) {}
+      return null;
+    }
   }
 
   /* ============ 테마 진입 (?topic=love|money|career|health) ============
@@ -238,26 +253,71 @@
   }
 
   /* ============ 랜딩 ============ */
-  function initLanding() {
-    $$('[data-intent]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.intent = b.getAttribute('data-intent');
-        /* 테마로 들어온 상태라면 그 고민이 4단계에 미리 골려 있어야 한다 */
-        if (TOPICS[state.intent]) state.input.concern = state.intent;
-        syncConcernUI();
-        /* GA4 — 랜딩의 첫 버튼(깔때기 맨 위) */
-        track('cta_click', { place: 'landing', intent: state.intent });
-        goStep(1);
-        showScreen('form');
-      });
+  /* 첫 화면 CTA — 요소별 리스너 대신 문서 단위 위임으로 받는다.
+     초기화 도중 어느 단계가 예외로 멈춰도 버튼은 살아 있게 하고,
+     iOS 인앱 웹뷰에서 늦게 그려지는 요소에도 그대로 걸린다. */
+  var lastCtaAt = 0;
+  function handleCtaIntent(intent) {
+    /* click 과 pointerup 이 겹쳐 두 번 열리지 않게 */
+    var now = Date.now();
+    if (now - lastCtaAt < 700) return;
+    lastCtaAt = now;
+    startFromLanding(intent);
+  }
+
+  function initActions() {
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.screen--landing [data-intent]') : null;
+      if (!btn) return;
+      handleCtaIntent(btn.getAttribute('data-intent'));
     });
+  }
+
+  /* iOS 인앱 웹뷰에서는 탭이 click 으로 승격되지 않고 끝나는 일이 있다.
+     그 경우를 위해 "제대로 짧게 누른" 터치의 pointerup 을 보조 경로로 받는다.
+     (스크롤 하다 손을 땐 경우는 움직임·시간으로 걸러 낸다) */
+  function initTapFallback() {
+    if (!window.PointerEvent) return;
+    var start = null;
+    document.addEventListener('pointerdown', function (ev) {
+      start = null;
+      if (ev.pointerType && ev.pointerType === 'mouse') return;
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.screen--landing [data-intent]') : null;
+      if (!btn) return;
+      start = { btn: btn, x: ev.clientX, y: ev.clientY, t: Date.now() };
+    }, true);
+    document.addEventListener('pointercancel', function () { start = null; }, true);
+    document.addEventListener('pointerup', function (ev) {
+      var s = start; start = null;
+      if (!s) return;
+      var moved = Math.abs(ev.clientX - s.x) + Math.abs(ev.clientY - s.y);
+      if (moved > 12 || Date.now() - s.t > 800) return;
+      handleCtaIntent(s.btn.getAttribute('data-intent'));
+    }, true);
+  }
+
+  /* 랜딩의 CTA 는 어떤 경우에도 1단계 폼을 연다 — 앞 단계가 실패해도 화면 전환은 보장한다. */
+  function startFromLanding(intent) {
+    state.intent = intent;
+    safe('cta-concern', function () {
+      /* 테마로 들어온 상태라면 그 고민이 4단계에 미리 골려 있어야 한다 */
+      if (TOPICS[intent]) state.input.concern = intent;
+      syncConcernUI();
+    });
+    /* GA4 — 랜딩의 첫 버튼(깔때기 맨 위) */
+    track('cta_click', { place: 'landing', intent: intent });
+    safe('cta-step', function () { goStep(1); });
+    showScreen('form');
+  }
+
+  function initLanding() {
 
     /* 첫 화면의 작은 안내 — 아래 고민 카드로 내려 준다 */
     var cue = $('#btnCue');
     if (cue) {
       cue.addEventListener('click', function () {
         var scr = $('#screenLanding'), sec = $('#ldTopics');
-        if (scr && sec) scr.scrollTo({ top: sec.offsetTop - 8, behavior: 'smooth' });
+        if (scr && sec) safe('cue-scroll', function () { scr.scrollTo({ top: sec.offsetTop - 8, behavior: 'smooth' }); });
         track('landing_cue_click', {});
       });
     }
@@ -270,8 +330,8 @@
         state.input.concern = t;
         state.intent = t;
         track('topic_click', { topic: t, place: 'landing' });
-        prefillForm();
-        goStep(1);
+        safe('topic-prefill', prefillForm);
+        safe('topic-step', function () { goStep(1); });
         showScreen('form');
       });
     });
@@ -648,11 +708,11 @@
       el.classList.toggle('is-left', s < state.step);
       if (s === state.step) el.scrollTop = 0;
     });
-    $('#stepNow').textContent = '0' + state.step;
-    $('#stepFill').style.width = (state.step / 5 * 100) + '%';
-    $('#btnBack').style.visibility = 'visible';
-    updateNext();
-    if (state.screen === 'form') emitStepView();
+    var now = $('#stepNow'); if (now) now.textContent = '0' + state.step;
+    var fill = $('#stepFill'); if (fill) fill.style.width = (state.step / 5 * 100) + '%';
+    var back = $('#btnBack'); if (back) back.style.visibility = 'visible';
+    safe('next', updateNext);
+    if (state.screen === 'form') safe('step-view', emitStepView);
   }
 
   /* ============ 분석 ============ */
@@ -1963,45 +2023,53 @@
 
   /* ============ 시작 ============ */
   function boot() {
-    /* ?topic=love 같은 테마 진입 — 폼을 그리기 전에 고민을 골라 둔다 */
-    var topic = topicFromUrl();
-    if (topic) applyTopic(topic);
+    /* 버튼부터 살린 뒤 나머지를 채운다 — 뒤에서 예외가 나도 첫 버튼은 눌린다 */
+    safe('actions', initActions);
+    safe('tap-fallback', initTapFallback);
 
-    initLanding();
-    initFoot();
-    initForm();
-    goStep(1);
-    showScreen('landing');
+    /* ?topic=love 같은 테마 진입 — 폼을 그리기 전에 고민을 골라 둔다 */
+    safe('topic', function () {
+      var topic = topicFromUrl();
+      if (topic) applyTopic(topic);
+    });
+
+    safe('landing', initLanding);
+    safe('foot', initFoot);
+    safe('form', initForm);
+    safe('step', function () { goStep(1); });
+    safe('screen', function () { showScreen('landing'); });
 
     /* #s=<입력>&u=<열람 토큰>
        산 고민은 링크를 다시 열어도 그대로 열린다(토큰은 이번 방문에만 얹는다). */
-    var hp = parseHashParams(location.hash);
-    if (hp[CONFIG.UNLOCK_PARAM]) {
-      var rawTok = hp[CONFIG.UNLOCK_PARAM];
-      try { rawTok = decodeURIComponent(rawTok); } catch (e) { /* 그대로 둔다 */ }
-      var parsed = U.applyToken(rawTok);
-      if (parsed && CONFIG.UNLOCK_VERIFY_URL) {
-        /* 서버가 서명을 확인하면 그 결과를 확정으로 삼는다(주소가 비어 있는 동안은 안 탄다) */
-        U.verifyRemote(CONFIG.UNLOCK_VERIFY_URL, rawTok, function (err, res) {
-          if (!err && res && res.ok && res.chartKey === parsed.chartKey) {
-            U.grantSet(res.chartKey, res.concerns || parsed.concerns,
-              { orderId: res.orderId || parsed.orderId, item: 'link', verified: true, token: rawTok });
-          } else {
-            U.clearSession();
-          }
-          if (state.chart) { applyPaywall(); syncUrl(); }
-        });
+    safe('hash', function () {
+      var hp = parseHashParams(location.hash);
+      if (hp[CONFIG.UNLOCK_PARAM]) {
+        var rawTok = hp[CONFIG.UNLOCK_PARAM];
+        try { rawTok = decodeURIComponent(rawTok); } catch (e) { /* 그대로 둔다 */ }
+        var parsed = U.applyToken(rawTok);
+        if (parsed && CONFIG.UNLOCK_VERIFY_URL) {
+          /* 서버가 서명을 확인하면 그 결과를 확정으로 삼는다(주소가 비어 있는 동안은 안 탄다) */
+          U.verifyRemote(CONFIG.UNLOCK_VERIFY_URL, rawTok, function (err, res) {
+            if (!err && res && res.ok && res.chartKey === parsed.chartKey) {
+              U.grantSet(res.chartKey, res.concerns || parsed.concerns,
+                { orderId: res.orderId || parsed.orderId, item: 'link', verified: true, token: rawTok });
+            } else {
+              U.clearSession();
+            }
+            if (state.chart) { safe('paywall', applyPaywall); safe('url', syncUrl); }
+          });
+        }
       }
-    }
 
-    /* #s=... 로 열렸으면 풀이를 바로 다시 그린다 */
-    if (hp.s) {
-      var inp = decodeInput(hp.s);
-      if (inp) {
-        Object.assign(state.input, inp);
-        setTimeout(runAnalysis, 120);
+      /* #s=... 로 열렸으면 풀이를 바로 다시 그린다 */
+      if (hp.s) {
+        var inp = decodeInput(hp.s);
+        if (inp) {
+          Object.assign(state.input, inp);
+          setTimeout(function () { safe('replay', runAnalysis); }, 120);
+        }
       }
-    }
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

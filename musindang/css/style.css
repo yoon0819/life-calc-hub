@@ -80,6 +80,7 @@ html, body {
 }
 
 body {
+  min-height: 100vh;
   min-height: 100dvh;
   background:
     radial-gradient(120% 70% at 50% -10%, #1a1509 0%, #0a090b 45%, #040405 100%);
@@ -91,6 +92,16 @@ body::before {
 
 button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
+
+/* iOS Safari · 인앱 웹뷰 — 탭 반응성
+   touch-action: manipulation 이면 300ms 더블탭 확대 대기 없이 바로 눌린다.
+   카드·버튼은 모두 탭 대상이므로 한 곳에서 모아 준다. */
+button, a, label,
+.topic-card, .agree, .radio-card, .hour-card, .concern-card,
+.choice, .hour, .concern, .pkg, .seg, .ask-ex, .bar-col,
+.acc-btn, .verify-btn, .site-foot-toggle, .last-link, .landing-cue {
+  touch-action: manipulation;
+}
 img { display: block; max-width: 100%; }
 p { margin: 0; }
 b, strong { font-weight: 600; }
@@ -99,6 +110,8 @@ b, strong { font-weight: 600; }
 .app {
   position: relative;
   width: min(100vw, 440px);
+  /* iOS 15.4 이전 인앱 웹뷰는 dvh 를 모른다 — vh 로 먼저 떨어뜨린다 */
+  height: 100vh;
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
@@ -129,12 +142,18 @@ b, strong { font-weight: 600; }
   transform: translateY(8px);
   transition: opacity .42s ease, transform .42s cubic-bezier(.2, .7, .3, 1), visibility 0s .42s;
   overflow: hidden;
+  /* 화면이 바뀌는 동안 이전 화면이 잠깐 남아 터치를 가로채지 않도록 */
+  pointer-events: none;
 }
 .screen.is-active {
   opacity: 1; visibility: visible; transform: none;
+  pointer-events: auto;
   transition: opacity .42s ease, transform .42s cubic-bezier(.2, .7, .3, 1), visibility 0s;
 }
-.screen--result { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.screen--result {
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
 
 /* =========================================================
    랜딩
@@ -144,7 +163,9 @@ b, strong { font-weight: 600; }
   display: block;
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
+  /* contain 은 iOS 웹뷰에서 안쪽 스크롤을 잠그는 사례가 있어 auto 로 둔다 */
+  overscroll-behavior: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   background: var(--ink);
   scrollbar-width: none;
@@ -157,7 +178,7 @@ b, strong { font-weight: 600; }
   overflow: hidden;
 }
 
-.landing-media { position: absolute; top: 0; left: 0; right: 0; height: 66%; z-index: 0; overflow: hidden; background: #08080a; }
+.landing-media { position: absolute; top: 0; left: 0; right: 0; height: 66%; z-index: 0; overflow: hidden; background: #08080a; pointer-events: none; }
 .landing-media img {
   width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%;
   filter: grayscale(.4) sepia(.2) brightness(.6) contrast(1.12) saturate(.85);
@@ -168,6 +189,7 @@ b, strong { font-weight: 600; }
 
 .landing-veil {
   position: absolute; inset: 0;
+  pointer-events: none;
   background:
     linear-gradient(180deg, rgba(5, 5, 7, .86) 0%, rgba(5, 5, 7, .22) 16%, rgba(5, 5, 7, .02) 30%, rgba(5, 5, 7, .3) 58%, rgba(6, 6, 8, .8) 82%, #08080a 100%),
     radial-gradient(75% 50% at 50% 24%, rgba(217, 183, 111, .1) 0%, transparent 70%);
@@ -179,6 +201,7 @@ b, strong { font-weight: 600; }
 .landing-glow {
   position: absolute; left: 50%; bottom: 8%;
   width: 130%; height: 46%; transform: translateX(-50%);
+  pointer-events: none;
   background: radial-gradient(50% 50% at 50% 50%, rgba(217, 183, 111, .16), transparent 72%);
   filter: blur(20px);
 }
@@ -315,6 +338,7 @@ b, strong { font-weight: 600; }
 .ld-sec::before {
   content: ''; position: absolute; left: var(--pad); right: var(--pad); top: 0; height: 1px;
   background: linear-gradient(90deg, transparent, rgba(217, 183, 111, .2), transparent);
+  pointer-events: none;
 }
 .ld-eyebrow { font-size: 9.5px; letter-spacing: .26em; color: var(--gold-3); margin-bottom: 10px; }
 .ld-h2 {
@@ -451,8 +475,11 @@ b, strong { font-weight: 600; }
   z-index: 1;
   opacity: 0; visibility: hidden; transform: translateX(22px);
   transition: opacity .34s ease, transform .38s cubic-bezier(.2, .7, .3, 1), visibility 0s .38s;
+  /* 넘어가는 중인 단계가 뒤에 남아 터치를 막지 않도록 */
+  pointer-events: none;
+  touch-action: pan-y;
 }
-.step.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity .34s ease, transform .38s cubic-bezier(.2, .7, .3, 1), visibility 0s; }
+.step.is-active { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .34s ease, transform .38s cubic-bezier(.2, .7, .3, 1), visibility 0s; }
 .step.is-left { transform: translateX(-22px); }
 
 .step-kicker { font-size: 10.5px; letter-spacing: .28em; color: var(--gold-3); margin-bottom: 10px; }
