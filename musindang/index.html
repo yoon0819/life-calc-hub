@@ -96,7 +96,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=20261209b">
+<link rel="stylesheet" href="css/style.css?v=20261209c">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
 </head>
@@ -143,101 +143,8 @@
           <span>절기 기준 만세력</span><i></i><span>사주팔자 8글자</span><i></i><span>3분</span>
         </div>
         <button class="last-link" id="btnLast" hidden>지난번에 본 사주 이어 보기</button>
-        <button class="landing-cue" type="button" id="btnCue" aria-controls="ldTopics">
-          <span>무엇을 물어볼지 고르기</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
       </div>
     </div>
-
-    <!-- ===== 스크롤 아래: 테마별 고민 진입 ===== -->
-    <section class="ld-sec" id="ldTopics" aria-labelledby="ldTopicsTitle">
-      <p class="ld-eyebrow">고민별로 바로 보기</p>
-      <h2 class="ld-h2" id="ldTopicsTitle">지금 막힌 곳부터<br>골라 보거라</h2>
-      <p class="ld-lead">고민 하나를 고르면, 그 자리에 힘을 실어 2027년을 풀어 준단다.</p>
-
-      <div class="topic-grid" id="topicGrid">
-        <button class="topic-card" type="button" data-topic="money">
-          <span class="topic-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3.8v3M12 17.2v3M3.8 12h3M17.2 12h3" stroke-linecap="round"/></svg></span>
-          <b class="topic-name">재물·사업</b>
-          <span class="topic-desc">돈이 들어오는 달, 돈이 새는 달</span>
-          <span class="topic-go">이 고민으로 보기 →</span>
-        </button>
-        <button class="topic-card" type="button" data-topic="love">
-          <span class="topic-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M12 19.5s-7-4.3-7-9a4 4 0 017-2.6A4 4 0 0119 10.5c0 4.7-7 9-7 9z" stroke-linejoin="round"/></svg></span>
-          <b class="topic-name">연애·결혼</b>
-          <span class="topic-desc">짝사랑, 인연의 문이 열리는 때</span>
-          <span class="topic-go">이 고민으로 보기 →</span>
-        </button>
-        <button class="topic-card" type="button" data-topic="career">
-          <span class="topic-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M15.2 8.8l-2 4.4-4.4 2 2-4.4 4.4-2z" stroke-linejoin="round"/></svg></span>
-          <b class="topic-name">이직·진로</b>
-          <span class="topic-desc">지금 자리를 지킬까, 옮길까</span>
-          <span class="topic-go">이 고민으로 보기 →</span>
-        </button>
-        <button class="topic-card" type="button" data-topic="health">
-          <span class="topic-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M19 5c-7 0-12 3.6-12 9a5 5 0 005 5c5.4 0 7-6.5 7-14z" stroke-linejoin="round"/><path d="M7 19c1.5-4 4.2-7 8-9" stroke-linecap="round"/></svg></span>
-          <b class="topic-name">건강·대인</b>
-          <span class="topic-desc">몸이 보내는 신호와 사람 사이</span>
-          <span class="topic-go">이 고민으로 보기 →</span>
-        </button>
-      </div>
-      <p class="ld-fine">카드를 누르면 그 고민이 골라진 채로 시작한다 · 사주팔자·오행·2027 총운까지 무료</p>
-    </section>
-
-    <!-- ===== 스크롤 아래: 결과지 미리보기 · 안심 안내 ===== -->
-    <section class="ld-sec ld-sec--preview" id="ldPreview" aria-labelledby="ldPreviewTitle">
-      <p class="ld-eyebrow">결과지 미리보기</p>
-      <h2 class="ld-h2" id="ldPreviewTitle">결과지에는<br>무엇이 담기나요?</h2>
-      <p class="ld-lead">무료 세 장으로 네 사주를 먼저 읽고, 고른 고민 하나를 3,900원에 이어서 편다.</p>
-
-      <div class="pv-card pv-card--free">
-        <div class="pv-head">
-          <span class="pv-tag">무료</span>
-          <b class="pv-title">一~三 · 원국과 오행, 2027 총운</b>
-        </div>
-        <div class="pv-pillars" aria-hidden="true">
-          <span><i>時</i><b>辛</b><b>未</b></span>
-          <span><i>日</i><b>甲</b><b>子</b></span>
-          <span><i>月</i><b>丙</b><b>寅</b></span>
-          <span><i>年</i><b>壬</b><b>午</b></span>
-        </div>
-        <ul class="pv-list">
-          <li><em>一</em><span><b>사주 원국 여덟 글자</b> — 연월일시, 일간, 지장간</span></li>
-          <li><em>二</em><span><b>오행의 무게</b> — 넘치는 기운과 빈 기운</span></li>
-          <li><em>三</em><span><b>2027 정미년 총운</b> — 지수, 열리는 달, 조심할 것</span></li>
-        </ul>
-      </div>
-
-      <div class="pv-card pv-card--paid">
-        <div class="pv-head">
-          <span class="pv-tag pv-tag--paid">3,900원</span>
-          <b class="pv-title">四~八 · 고른 고민의 정밀 풀이</b>
-        </div>
-        <div class="pv-bars" aria-hidden="true">
-          <i style="height:38%"></i><i style="height:56%"></i><i style="height:44%"></i><i style="height:72%"></i><i style="height:61%"></i><i style="height:34%"></i><i class="is-key" style="height:94%"></i><i style="height:58%"></i><i style="height:47%"></i><i style="height:66%"></i><i style="height:30%"></i><i style="height:52%"></i>
-        </div>
-        <ul class="pv-list">
-          <li><em>四</em><span><b>고민별 핵심 풀이</b> — 지금 막힌 곳을 어디서 뚫는지</span></li>
-          <li><em>五</em><span><b>열두 달 흐름과 길일</b> — 최고의 달, 조심할 달, 그 달의 날</span></li>
-          <li><em>六</em><span><b>개운 처방</b> — 빈 기운을 채우는 색·방위·음식</span></li>
-          <li><em>七</em><span><b>대운</b> — 10년 계절과 지금 서 있는 자리</span></li>
-          <li><em>八</em><span><b>직접 물은 말</b> — 적어 둔 질문에 대한 직답</span></li>
-        </ul>
-        <p class="pv-note">고른 고민 하나를 열면 四부터 八까지 이어서 펼쳐진단다.</p>
-      </div>
-
-      <ul class="assure">
-        <li><span><b>회원가입 없이</b>이름과 생일만 넣으면 바로 결과지가 나온다.</span></li>
-        <li><span><b>기기에서 계산</b>이름·생년월일은 내 브라우저 안에서만 쓰인다.</span></li>
-        <li><span><b>결과지 PDF로 저장</b>화면을 그대로 인쇄해 PDF로 남겨 둘 수 있다.</span></li>
-      </ul>
-
-      <button class="btn btn--gold ld-cta" data-intent="newyear">
-        <span>무료로 내 사주 8글자 보기</span><span class="arrow">→</span>
-      </button>
-      <p class="ld-fine">3,900원은 고민 하나 기준 · 두 개 6,900원 · 네 개 9,900원</p>
-    </section>
 
     <!-- 사업자 정보 · 약관 (전자상거래법·PG 심사 요건) — 기본은 접힌 상태, 첫 화면 아래에 이어짐 -->
     <footer class="site-foot site-foot--fold">
@@ -445,10 +352,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/lunar.js?v=20261209b"></script>
-<script src="js/data.js?v=20261209b"></script>
-<script src="js/engine.js?v=20261209b"></script>
-<script src="js/unlock.js?v=20261209b"></script>
-<script src="js/app.js?v=20261209b"></script>
+<script src="js/lunar.js?v=20261209c"></script>
+<script src="js/data.js?v=20261209c"></script>
+<script src="js/engine.js?v=20261209c"></script>
+<script src="js/unlock.js?v=20261209c"></script>
+<script src="js/app.js?v=20261209c"></script>
 </body>
 </html>

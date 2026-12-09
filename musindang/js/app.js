@@ -161,11 +161,6 @@
     var d = $('#heroDesc'); if (d) d.innerHTML = t.desc;
     var c = $('#heroCtaTxt'); if (c) c.textContent = t.cta;
     $$('.screen--landing [data-intent]').forEach(function (btn) { btn.setAttribute('data-intent', topic); });
-    $$('#topicGrid .topic-card').forEach(function (card) {
-      var on = card.getAttribute('data-topic') === topic;
-      card.classList.toggle('is-on', on);
-      if (on) card.setAttribute('aria-current', 'true'); else card.removeAttribute('aria-current');
-    });
     document.title = '무신당 · 2027 정미년 ' + t.label + ' 운세';
     return topic;
   }
@@ -311,31 +306,8 @@
   }
 
   function initLanding() {
-
-    /* 첫 화면의 작은 안내 — 아래 고민 카드로 내려 준다 */
-    var cue = $('#btnCue');
-    if (cue) {
-      cue.addEventListener('click', function () {
-        var scr = $('#screenLanding'), sec = $('#ldTopics');
-        if (scr && sec) safe('cue-scroll', function () { scr.scrollTo({ top: sec.offsetTop - 8, behavior: 'smooth' }); });
-        track('landing_cue_click', {});
-      });
-    }
-
-    /* 테마별 고민 카드 — 그 고민이 골라진 채로 1단계부터 시작한다 */
-    $$('#topicGrid .topic-card').forEach(function (card) {
-      card.addEventListener('click', function () {
-        var t = card.getAttribute('data-topic');
-        if (!TOPICS[t]) return;
-        state.input.concern = t;
-        state.intent = t;
-        track('topic_click', { topic: t, place: 'landing' });
-        safe('topic-prefill', prefillForm);
-        safe('topic-step', function () { goStep(1); });
-        showScreen('form');
-      });
-    });
-
+    /* 첫 화면은 히어로 한 장 — 스크롤 아래에는 접기형 사업자 정보 푸터만 있다.
+       (?topic= 테마 진입은 주소로만 하고, 4단계 고민은 applyTopic 이 미리 골라 둔다) */
     refreshLastButton();
   }
 
