@@ -22,12 +22,14 @@
     PAYWALL_PRICE: '3,900원',
     PAYWALL_NOTE: '정밀 풀이는 정식 오픈 때 열린단다.',
 
-    /* PG(또는 워커의 결제 시작 엔드포인트) 주소. 비어 있으면 결제창 대신 안내만 뜬다.
-       채우는 순간 startCheckout()이 이 주소로 넘긴다. */
-    PAYWALL_URL: '',
-    /* 열람 토큰을 서버에서 검증할 자리 — Cloudflare Worker(HMAC-SHA256) 엔드포인트.
-       비어 있는 동안은 토큰을 링크 표식으로만 쓰고, 위조는 막지 못한다(unlock.js 주석 참고). */
-    UNLOCK_VERIFY_URL: '',
+    /* ---- 나이스페이 포스타트 (Server 승인 모델) ----
+       결제창은 pay.nicepay.co.kr/v1/js/ 의 AUTHNICE.requestPay 로 연다.
+       카드 인증 결과는 /api/return 으로 돌아오고, 그 Worker 가 승인 API를 부른 뒤에야 결제가 된다.
+       시크릿 키는 코드에 없다 — Cloudflare Worker 시크릿(NICEPAY_SECRET_KEY)으로만 둔다. */
+    NICEPAY_CLIENT_ID: 'R2_ccec16c46fdd40f8b03248847e4b87d4',
+    ORDER_URL: '/api/order',            /* 주문번호·금액·서명된 mallReserved 발급 */
+    UNLOCK_VERIFY_URL: '/api/verify',   /* 발급된 열람권 토큰의 서명 검증 */
+    PAY_RETURN: '/api/return',          /* 나이스페이 결제창이 되돌아오는 자리 */
     UNLOCK_PARAM: 'u',
 
     /* 결과지 PDF를 메일로 받는 자리 — Cloudflare Worker의 /receipt 주소.
@@ -872,11 +874,11 @@
     var paid = !!CONFIG.PAYWALL_ENABLED;
     /* 무료 구간은 一 원국·二 오행까지다. 三 총운부터 잠기므로 표지(hero)도
        잠긴 동안에는 2027 판정을 미리 말하지 않는다. */
-    var yearOpen = !paid || U.isUnlocked(state.chartKey, concern);
+    var yearOpen = !paid || U.isVerified(state.chartKey, concern);
 
     var others = D.CONCERN_ORDER.filter(function (k) { return k !== concern; }).map(function (k) {
       var ob = E.concernBlocks(c, k);
-      var locked = paid && !U.isUnlocked(state.chartKey, k);
+      var locked = paid && !U.isVerified(state.chartKey, k);
       return '<div class="acc-item">' +
         '<button class="acc-btn" type="button"><span>' + ob.title + '</span><span class="acc-plus">+</span></button>' +
         '<div class="acc-body">' + (locked ? lockInlineHTML(k) :
@@ -884,7 +886,7 @@
         '</div>';
     }).join('');
 
-    var html =
+    var htmlHead =
       '<header class="res-top">' +
       '<div class="brand"><span class="brand-seal"><img src="assets/emblem.webp" alt=""></span>' +
       '<span class="brand-txt"><b>무신당</b><i>2027 정미년 풀이</i></span></div>' +
@@ -963,8 +965,13 @@
       '<div class="card-t">' + D.STRENGTH[c.strength.isStrong ? 'strong' : 'weak'].label + ' · ' + c.strength.label + '</div>' +
       '<p>' + D.STRENGTH[c.strength.isStrong ? 'strong' : 'weak'].text + '</p>' +
       '</div>' +
-      '</section>' +
+      '</section>';
 
+    /* 유료 본문(三~八)은 서버 검증을 통과했을 때만 만든다.
+       미결제 상태에서는 잠금 카드만 서고, 점수·판정은 소스에도 실리지 않는다. */
+    var htmlPaid;
+    if (yearOpen) {
+      htmlPaid =
       /* 三 2027 총운 — 여기서부터 유료다. 잠금 카드는 이 자리에 한 장만 선다. */
       '<section class="section gate reveal" id="secYear" data-gate="premium" data-gate-id="section3">' +
       '<div class="gate-inner">' +
@@ -1122,8 +1129,12 @@
         '<p class="qa-note">' + esc(qa.note) + '</p>' +
         '</div>' +
         '</div>' +
-        '</section>' : '') +
+        '</section>' : '');
+    } else {
+      htmlPaid = lockedYearHTML(prof, concern);
+    }
 
+    var html = htmlHead + htmlPaid +
       /* 검증 */
       '<section class="verify" data-verify>' +
       '<button class="verify-btn" type="button"><span>만세력 계산 근거 보기</span><span class="acc-plus">+</span></button>' +
@@ -1173,6 +1184,7 @@
       '</button>' +
       '</div>' +
       '<nav class="site-foot-links" aria-label="약관 및 정책">' +
+      '<a href="/pricing">이용요금</a><i aria-hidden="true"></i>' +
       '<a href="/terms">이용약관</a><i aria-hidden="true"></i>' +
       '<a href="/privacy" class="is-key">개인정보처리방침</a><i aria-hidden="true"></i>' +
       '<a href="/refund">환불규정</a>' +
@@ -1227,6 +1239,14 @@
       '<p class="lock-keep">산 풀이는 계속 다시 볼 수 있다 · 다른 고민은 새로 결제한다</p>' +
       ownedHTML(key) +
       '</div>';
+  }
+
+  /* 잠긴 결과지 — 三~八 본문을 아예 만들지 않고 잠금 카드 한 장만 세운다.
+     (미결제 상태에서 소스 보기로 점수·판정이 읽히던 구멍을 막는 자리) */
+  function lockedYearHTML(prof, concern) {
+    return '<section class="section gate is-locked" id="secYear" data-gate="premium" data-gate-id="section3">' +
+      lockHTML(prof, concern) +
+      '</section>';
   }
 
   /* 이미 산 고민 목록 — 누르면 그 고민 결과지로 바로 넘어간다 */
@@ -1551,16 +1571,18 @@
     return (state.chart && state.chart.input && state.chart.input.concern) || state.input.concern || 'money';
   }
 
+  /* 유료 본문을 그려도 되는가 — 서버(/api/verify)가 서명을 확인한 기록만 인정한다.
+     브라우저 저장소를 손으로 고친 기록(verified:false)은 열리지 않는다. */
   function isOpenNow() {
     if (!CONFIG.PAYWALL_ENABLED || !state.chart) return false;
-    return U.isUnlocked(state.chartKey || U.chartKeyOf(state.chart), nowConcern());
+    return U.isVerified(state.chartKey || U.chartKeyOf(state.chart), nowConcern());
   }
 
   /* 고민을 바꿔 결과지를 다시 그린다 — 산 고민이면 바로 열리고, 아니면 그 고민 잠금 카드가 선다 */
   function switchConcern(k) {
     if (!state.chart || !D.CONCERNS[k]) return false;
     if (k === nowConcern()) { toast('지금 보고 있는 고민이란다.'); return false; }
-    var open = U.isUnlocked(state.chartKey, k);
+    var open = U.isVerified(state.chartKey, k);
     state.input.concern = k;
     state.chart.input.concern = k;
     renderResult(state.chart);
@@ -1618,12 +1640,12 @@
   /* 아직 안 산 고민 — 세트에서 함께 열 수 있는 나머지 */
   function unpaidConcerns(exceptKey) {
     return D.CONCERN_ORDER.filter(function (k) {
-      return k !== exceptKey && !U.isUnlocked(state.chartKey, k);
+      return k !== exceptKey && !U.isVerified(state.chartKey, k);
     });
   }
 
   function availableItems() {
-    var left = D.CONCERN_ORDER.filter(function (k) { return !U.isUnlocked(state.chartKey, k); }).length;
+    var left = D.CONCERN_ORDER.filter(function (k) { return !U.isVerified(state.chartKey, k); }).length;
     return CONFIG.PAYWALL_ITEMS.filter(function (p) { return p.count <= Math.max(1, left); });
   }
 
@@ -1671,6 +1693,7 @@
         payPick.second = sec.getAttribute('data-second');
         renderSecond();
         updatePayBtn();
+        prefetchCurrentPick();
         return;
       }
       if (ev.target.closest('#payBtn')) payNow();
@@ -1723,6 +1746,7 @@
     });
     renderSecond();
     updatePayBtn();
+    prefetchCurrentPick();
   }
 
   /* 세트에서 '하나 더' 고를 고민 칩 */
@@ -1742,6 +1766,39 @@
   function updatePayBtn() {
     var item = itemById(payPick.item);
     if ($('#payBtnTxt')) $('#payBtnTxt').textContent = won(item.price) + '원으로 결제하기';
+  }
+
+  /* ---------- 주문 미리 받기 ----------
+     AUTHNICE.requestPay 는 사용자가 누른 그 순간 불러야 모바일 브라우저가 창을 막지 않는다.
+     그래서 상품을 고를 때마다 주문번호·금액을 미리 받아 두고, 결제 버튼에서는 캐시된 주문으로 바로 연다. */
+  var payOrderCache = { key: '', order: null, timer: null };
+
+  function payKeyOf(list, itemId) {
+    var chartKey = state.chartKey || (state.chart ? U.chartKeyOf(state.chart) : '');
+    return chartKey + '|' + itemId + '|' + (list || []).join('-');
+  }
+
+  function prefetchOrder(list, itemId) {
+    var chartKey = state.chartKey || (state.chart ? U.chartKeyOf(state.chart) : '');
+    if (!chartKey || !list || !list.length) return;
+    var key = payKeyOf(list, itemId);
+    if (payOrderCache.key === key && payOrderCache.order) return;
+    clearTimeout(payOrderCache.timer);
+    payOrderCache.timer = setTimeout(function () {
+      requestOrder(chartKey, list, itemById(itemId)).then(function (order) {
+        payOrderCache.key = key;
+        payOrderCache.order = order;
+      }).catch(function () { /* 미리 받기 실패는 결제 버튼에서 다시 시도한다 */ });
+    }, 200);
+  }
+
+  /* 지금 고른 상품·고민 그대로 주문을 미리 받아 둔다 */
+  function prefetchCurrentPick() {
+    var item = itemById(payPick.item);
+    var list = [payConcern];
+    if (item.id === 'all') list = D.CONCERN_ORDER.filter(function (k) { return !U.isVerified(state.chartKey, k); });
+    else if (item.count >= 2) { if (!payPick.second) return; list.push(payPick.second); }
+    prefetchOrder(list, item.id);
   }
 
   function openPaySheet(concern) {
@@ -1766,31 +1823,23 @@
   function payNow() {
     var item = itemById(payPick.item);
     var list = [payConcern];
-    if (item.id === 'all') list = D.CONCERN_ORDER.filter(function (k) { return !U.isUnlocked(state.chartKey, k); });
+    if (item.id === 'all') list = D.CONCERN_ORDER.filter(function (k) { return !U.isVerified(state.chartKey, k); });
     else if (item.count >= 2) {
       if (!payPick.second) { toast('함께 열 고민을 하나 골라라.'); return; }
       list.push(payPick.second);
     }
-    /* PG가 아직 없으면 결제를 시작한 척하지 않는다 — 사전예약으로 넘긴다 */
-    if (!CONFIG.PAYWALL_URL) {
-      track('checkout_blocked', {
-        reason: 'pg_not_ready',
-        item: item.id,
-        concerns: list.join('-'),
-        value: item.price,
-        currency: 'KRW'
-      });
-      showReserve();
-      return;
-    }
-    /* GA4 — 결제 시트에서 결제하기 누름(PG 연결 뒤에만 남는다) */
+    /* GA4 — 결제 시트에서 결제하기 누름 */
     track('checkout_start', {
       item: item.id,
       concerns: list.join('-'),
       value: item.price,
       currency: 'KRW'
     });
-    if (startCheckout(list, item.id)) closePaySheet();
+    /* 미리 받아 둔 주문이 있으면 그걸로 바로 연다 — 누른 순간 호출해야 모바일이 창을 막지 않는다 */
+    var key = payKeyOf(list, item.id);
+    var preset = (payOrderCache.key === key) ? payOrderCache.order : null;
+    if (preset) { payOrderCache.key = ''; payOrderCache.order = null; }
+    if (startNicePay(list, item.id, preset)) closePaySheet();
   }
 
   /* ---------- 오픈 알림(사전예약) ----------
@@ -1871,41 +1920,117 @@
     return true;
   }
 
-  /* ---------- 결제 시작 — PG가 붙을 자리 ----------
-     CONFIG.PAYWALL_URL이 비어 있으면 결제창을 열지 못하고 안내만 띄운다.
-     PG(또는 Cloudflare Worker의 결제 시작 엔드포인트)가 정해지면 PAYWALL_URL만 채우면 되고,
-     주문은 아래 order 모양 그대로 넘어간다.
-       item · chart · concerns · amount · return
-     PG가 결제를 마치고 return 주소로 돌아오면, 서버가 결제를 확인한 뒤에만
-     confirmPayment(order) → grantUnlock()으로 열람권을 준다. */
-  function startCheckout(concerns, itemId) {
+  /* ---------- 결제 시작 — 나이스페이 결제창 (Server 승인 모델) ----------
+     ① /api/order 로 주문번호·금액·서명된 mallReserved 를 받는다(금액은 서버 가격표가 정한다)
+     ② AUTHNICE.requestPay 로 결제창을 연다 → 카드 인증 결과는 /api/return 으로 POST 된다
+     ③ Worker 가 승인 API까지 끝내면 #u=<서명 토큰> 을 달고 이 사이트로 되돌아온다
+     ④ 앱은 /api/verify 로 토큰을 확인한 뒤에만 유료 본문(三~八)을 그린다 */
+  var payBusy = false;
+
+  function startNicePay(concerns, itemId, preset) {
     var chartKey = state.chartKey || (state.chart ? U.chartKeyOf(state.chart) : '');
     if (!chartKey) { toast('먼저 사주를 세워야 한단다.'); return false; }
     var list = (concerns || []).filter(function (k) { return !!D.CONCERNS[k]; });
     if (!list.length) { toast('열 고민을 먼저 골라라.'); return false; }
-    var p = itemById(itemId || (list.length === 1 ? 'one' : list.length >= 4 ? 'all' : 'two'));
-    var amount = p.price;
-    if (!CONFIG.PAYWALL_URL) {
-      toast(D.CONCERNS[list[0]].label + ' 풀이 ' + won(amount) + '원 — 결제창은 아직 준비 중이란다.');
+    if (!window.AUTHNICE || typeof window.AUTHNICE.requestPay !== 'function') {
+      toast('결제 모듈을 불러오지 못했다. 잠시 뒤 다시 해 보거라.');
+      track('checkout_blocked', { reason: 'sdk_missing', item: itemId || '' });
       return false;
     }
-    var q = 'item=' + encodeURIComponent(p.id) +
-      '&chart=' + encodeURIComponent(chartKey) +
-      '&concerns=' + encodeURIComponent(list.join('-')) +
-      '&amount=' + amount +
-      '&return=' + encodeURIComponent(location.origin + location.pathname);
-    window.open(CONFIG.PAYWALL_URL + (CONFIG.PAYWALL_URL.indexOf('?') >= 0 ? '&' : '?') + q, '_blank');
+    var p = itemById(itemId || (list.length === 1 ? 'one' : list.length >= 4 ? 'all' : 'two'));
+
+    if (preset) {
+      openNicePay(preset);
+      return true;
+    }
+    if (payBusy) return false;
+    payBusy = true;
+    requestOrder(chartKey, list, p).then(function (order) {
+      payBusy = false;
+      openNicePay(order);
+    }).catch(function (err) {
+      payBusy = false;
+      toast('결제를 시작하지 못했다. 잠시 뒤 다시 해 보거라.');
+      track('checkout_blocked', { reason: String((err && err.message) || 'order_failed'), item: p.id });
+    });
     return true;
   }
 
-  /* PG 복귀 처리 — 서버가 결제를 확인한 뒤에만 부른다.
-     지금은 서버 검증이 없으므로 주소 파라미터만으로 자동 호출하지 않는다.
-     (주소만으로 열리게 하면 누구나 열 수 있다 — unlock.js 머리말 참고) */
-  function confirmPayment(order) {
-    if (!order || !order.chartKey || !order.concerns) return [];
-    var granted = U.grantSet(order.chartKey, order.concerns, {
-      orderId: order.orderId || '', item: order.item || 'one', verified: !!order.verified,
-      token: order.token || ''
+  function requestOrder(chartKey, list, p) {
+    /* 주소(사주 입력)는 서버로 보내지 않는다 — 결제창에서 돌아오면 기기에 저장된 마지막 사주로 다시 세운다 */
+    var body = JSON.stringify({
+      chartKey: chartKey,
+      item: p.id,
+      concerns: list
+    });
+    return fetch(CONFIG.ORDER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body
+    }).then(function (r) {
+      return r.json().catch(function () { return null; });
+    }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || 'order_failed');
+      return j;
+    });
+  }
+
+  function openNicePay(order) {
+    var buyer = '';
+    try {
+      var nm = state.chart && state.chart.input && state.chart.input.name;
+      if (nm && nm !== '그대') buyer = String(nm).slice(0, 30);
+    } catch (e) { /* 이름은 없어도 된다 */ }
+    try {
+      window.AUTHNICE.requestPay({
+        clientId: order.clientId || CONFIG.NICEPAY_CLIENT_ID,
+        method: 'card',
+        orderId: order.orderId,
+        amount: Number(order.amount),
+        goodsName: order.goodsName,
+        returnUrl: location.origin + CONFIG.PAY_RETURN,
+        mallReserved: order.mallReserved,
+        buyerName: buyer,
+        fnError: function (r) {
+          var msg = (r && (r.msg || r.errorMsg)) ? String(r.msg || r.errorMsg) : '결제창을 열지 못했다.';
+          toast(msg);
+        }
+      });
+    } catch (e) {
+      toast('결제창을 열지 못했다. 잠시 뒤 다시 해 보거라.');
+    }
+  }
+
+  /* 결제가 끝난 탭이 남긴 신호를 이 탭이 받아 바로 결과지를 다시 그린다 */
+  function broadcastPaid(orderId) {
+    try { localStorage.setItem('musindang.paid.ping', String(Date.now()) + '|' + (orderId || '')); } catch (e) { /* 무시 */ }
+  }
+
+  function listenPaid() {
+    try {
+      window.addEventListener('storage', function (ev) {
+        if (!ev || ev.key !== 'musindang.paid.ping') return;
+        if (state.chart) { safe('paid-rerender', function () { renderResult(state.chart); }); }
+      });
+    } catch (e) { /* storage 이벤트를 못 쓰는 브라우저는 그냥 넘어간다 */ }
+  }
+
+  function payFailMessage(code) {
+    var c = String(code || '');
+    if (c === 'amount_mismatch') return '결제 금액이 맞지 않아 열지 않았다. 결제한 금액은 청구되지 않는다.';
+    if (c === 'not_configured') return '결제 승인 설정을 마무리하는 중이란다. 결제금액은 청구되지 않았다.';
+    if (c === 'approve_rejected' || c === 'approve_timeout') return '카드 승인이 되지 않았다. 다른 카드로 다시 해 보거라.';
+    if (c === 'token_failed') return '결제 확인 중 문제가 생겼다. 결제금액은 자동으로 취소했으니 고객센터로 알려 주거라.';
+    if (c.indexOf('auth_') === 0) return '카드 인증이 끝나지 않았다. 다시 결제해 보거라.';
+    return '결제를 마치지 못했다. 결제금액은 청구되지 않았으니 다시 해 보거라.';
+  }
+
+  /* 결제 복귀 처리 — 서버(/api/verify)가 서명을 확인한 응답만 반영한다.
+     주소 파라미터만으로는 아무것도 열리지 않는다(토큰 서명이 있어야 한다). */
+  function confirmPayment(res, token) {
+    if (!res || !res.ok || !res.chartKey || !res.concerns) return [];
+    var granted = U.markVerified(res.chartKey, res.concerns, {
+      orderId: res.orderId || '', item: res.item || 'one', token: token || ''
     });
     if (state.chart) { applyPaywall(); syncUrl(); }
     return granted;
@@ -2020,23 +2145,43 @@
     safe('form', initForm);
     safe('step', function () { goStep(1); });
     safe('screen', function () { showScreen('landing'); });
+    safe('paid-listen', listenPaid);
 
-    /* #s=<입력>&u=<열람 토큰>
-       산 고민은 링크를 다시 열어도 그대로 열린다(토큰은 이번 방문에만 얹는다). */
+    /* #s=<입력>&u=<열람 토큰>&pay=ok|fail
+       산 고민은 링크를 다시 열어도 그대로 열린다. 다만 열리는 조건은 서버가 서명을 확인해 주는 것뿐이다. */
     safe('hash', function () {
       var hp = parseHashParams(location.hash);
-      if (hp[CONFIG.UNLOCK_PARAM]) {
-        var rawTok = hp[CONFIG.UNLOCK_PARAM];
+      var rawTok = hp[CONFIG.UNLOCK_PARAM];
+      if (rawTok) {
         try { rawTok = decodeURIComponent(rawTok); } catch (e) { /* 그대로 둔다 */ }
+      }
+
+      if (hp.pay === 'ok') {
+        track('purchase', { item: hp.item || '', value: Number(hp.amt) || 0, currency: 'KRW' });
+      } else if (hp.pay === 'fail') {
+        track('purchase_fail', { code: String(hp.code || '') });
+        setTimeout(function () { toast(payFailMessage(hp.code)); }, 500);
+      }
+
+      if (rawTok) {
         var parsed = U.applyToken(rawTok);
         if (parsed && CONFIG.UNLOCK_VERIFY_URL) {
-          /* 서버가 서명을 확인하면 그 결과를 확정으로 삼는다(주소가 비어 있는 동안은 안 탄다) */
+          /* 서버가 서명을 확인해야만 연다 — 응답이 오기 전에는 잠금 상태 그대로다 */
           U.verifyRemote(CONFIG.UNLOCK_VERIFY_URL, rawTok, function (err, res) {
             if (!err && res && res.ok && res.chartKey === parsed.chartKey) {
-              U.grantSet(res.chartKey, res.concerns || parsed.concerns,
-                { orderId: res.orderId || parsed.orderId, item: 'link', verified: true, token: rawTok });
+              U.markVerified(res.chartKey, res.concerns || parsed.concerns, {
+                orderId: res.orderId || parsed.orderId, item: res.item || 'link', token: rawTok
+              });
+              /* 결제를 마친 다른 탭(결제창이 돌아온 탭)에도 알린다 */
+              if (hp.pay === 'ok') broadcastPaid(res.orderId || parsed.orderId);
+              safe('rerender', function () {
+                if (state.chart && U.chartKeyOf(state.chart) === res.chartKey) renderResult(state.chart);
+              });
             } else {
               U.clearSession();
+              if (hp.pay === 'ok') {
+                setTimeout(function () { toast('결제 확인에 실패했다. 고객센터로 알려 주거라.'); }, 600);
+              }
             }
             if (state.chart) { safe('paywall', applyPaywall); safe('url', syncUrl); }
           });
@@ -2049,6 +2194,14 @@
         if (inp) {
           Object.assign(state.input, inp);
           setTimeout(function () { safe('replay', runAnalysis); }, 120);
+        }
+      } else if ((hp.pay || rawTok) && !state.chart) {
+        /* 결제창에서 돌아온 경우 — 주소에 사주 입력이 없다. 기기에 저장된 마지막 사주로 다시 세운다. */
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem(CONFIG.STORE_KEY) || 'null'); } catch (e) { saved = null; }
+        if (saved && saved.input && saved.input.year) {
+          Object.assign(state.input, saved.input);
+          setTimeout(function () { safe('replay-paid', runAnalysis); }, 160);
         }
       }
     });

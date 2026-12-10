@@ -117,6 +117,31 @@
 
   function isUnlocked(chartKey, concern) { return !!resolve(chartKey, concern); }
 
+  /* 서버(/api/verify)가 서명을 확인해 준 기록만 '열림'으로 본다.
+     저장소를 손으로 고쳐 verified:false 기록을 만들어도 유료 본문은 그려지지 않는다. */
+  function isVerified(chartKey, concern) {
+    var rec = resolve(chartKey, concern);
+    return !!(rec && rec.verified === true);
+  }
+
+  /* 서버 확인을 마친 열람권 — 이번 방문 세션과 저장소에 함께 남긴다 */
+  function markVerified(chartKey, list, meta) {
+    meta = meta || {};
+    var cs = (list || []).filter(isConcern);
+    if (!chartKey || !cs.length) return [];
+    session = {
+      chartKey: chartKey,
+      concerns: cs.slice(),
+      token: meta.token || '',
+      verified: true,
+      orderId: meta.orderId || ''
+    };
+    return grantSet(chartKey, cs, {
+      ts: meta.ts, orderId: meta.orderId, item: meta.item || 'one',
+      verified: true, token: meta.token || ''
+    });
+  }
+
   function recordConcerns(chartKey, all) {
     var pre = chartKey + ':';
     return Object.keys(all || readAll()).filter(function (k) {
@@ -285,6 +310,8 @@
     readAll: readAll,
     resolve: resolve,
     isUnlocked: isUnlocked,
+    isVerified: isVerified,
+    markVerified: markVerified,
     concernsOf: concernsOf,
     buildToken: buildToken,
     parseToken: parseToken,

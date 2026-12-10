@@ -124,7 +124,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=20261209f">
+<link rel="stylesheet" href="css/style.css?v=20261210a">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
 </head>
@@ -184,6 +184,7 @@
         </button>
       </div>
       <nav class="site-foot-links" aria-label="약관 및 정책">
+        <a href="/pricing">이용요금</a><i aria-hidden="true"></i>
         <a href="/terms">이용약관</a><i aria-hidden="true"></i>
         <a href="/privacy" class="is-key">개인정보처리방침</a><i aria-hidden="true"></i>
         <a href="/refund">환불규정</a>
@@ -380,10 +381,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/lunar.js?v=20261209f"></script>
-<script src="js/data.js?v=20261209f"></script>
-<script src="js/engine.js?v=20261209f"></script>
-<script src="js/unlock.js?v=20261209f"></script>
-<script src="js/app.js?v=20261209f"></script>
+<!-- 나이스페이 결제창 SDK (Server 승인 모델) — 결제 버튼에서 AUTHNICE.requestPay() 로 창을 연다 -->
+<script src="https://pay.nicepay.co.kr/v1/js/" defer></script>
+<script src="js/lunar.js?v=20261210a"></script>
+<script src="js/data.js?v=20261210a"></script>
+<script src="js/engine.js?v=20261210a"></script>
+<script src="js/unlock.js?v=20261210a"></script>
+<script src="js/app.js?v=20261210a"></script>
 </body>
 </html>
