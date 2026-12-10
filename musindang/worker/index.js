@@ -160,6 +160,12 @@ function cleanOrderId(v) {
   return String(v || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 }
 
+/* 우리가 서명하는 값(열람권 토큰·주문 상태)에 쓰는 키.
+   UNLOCK_SECRET 을 따로 두면 나이스페이 시크릿 키를 재발급해도 이미 판 열람권이 살아 있다. */
+function unlockKey(env) {
+  return env.UNLOCK_SECRET || env.NICEPAY_SECRET_KEY || '';
+}
+
 function health(env) {
   return {
     ok: true,
@@ -223,7 +229,7 @@ async function handleOrder(request, env) {
 
   const order = { c: chartKey, i: item, k: concerns.join('-'), o: orderId, t: Date.now(), r: ret };
   const packed = b64urlFromBytes(enc.encode(JSON.stringify(order)));
-  const secret = env.NICEPAY_SECRET_KEY || '';
+  const secret = unlockKey(env);
   const sig = secret ? (await hmacHex(secret, 'mdorder|' + packed)).slice(0, 20) : '';
   const mallReserved = 'o1' + (sig ? '.' + sig : '.x') + '.' + packed;
 
@@ -264,7 +270,7 @@ async function readJson(request) {
 }
 
 async function decodeOrder(mallReserved, env) {
-  const secret = env.NICEPAY_SECRET_KEY || '';
+  const secret = unlockKey(env);
   const raw = String(mallReserved || '');
   const m = /^o1\.([A-Za-z0-9_-]{0,40})\.([A-Za-z0-9_-]{0,700})$/.exec(raw);
   if (!m) return { ok: false, error: 'bad_reserved' };
@@ -420,7 +426,7 @@ async function fetchWithTimeout(url, init, ms) {
      서명 = HMAC-SHA256(chartKey|고민들|주문번호, SecretKey) hex 앞 32자
    ========================================================= */
 async function issueToken(env, chartKey, concerns, orderId) {
-  const secret = env.NICEPAY_SECRET_KEY || '';
+  const secret = unlockKey(env);
   if (!secret) throw new Error('secret missing');
   const oid = cleanOrderId(orderId);
   const mac = await hmacHex(secret, chartKey + '|' + concerns.join('-') + '|' + oid);
@@ -433,7 +439,7 @@ async function handleVerify(request, env) {
   const body = await readJson(request);
   if (!body) return json({ ok: false, error: 'bad_json' }, 400);
 
-  const secret = env.NICEPAY_SECRET_KEY || '';
+  const secret = unlockKey(env);
   if (!secret) return json({ ok: false, error: 'not_configured' }, 503);
 
   const token = String(body.token || '');

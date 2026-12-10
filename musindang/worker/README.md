@@ -42,6 +42,7 @@
 |---|---|---|
 | `NICEPAY_SECRET_KEY` | Cloudflare Worker 시크릿 | 나이스페이 개발정보의 시크릿 키. **코드·커밋·문서에 넣지 않는다** |
 | `NICEPAY_CLIENT_ID` | (선택) 변수 | 비우면 코드의 `R2_ccec…` 사용 |
+| `UNLOCK_SECRET` | (선택) Worker 시크릿 | 열람권 토큰 서명키. 없으면 나이스페이 시크릿 키를 쓴다. 따로 두면 **나이스페이 키를 재발급해도 이미 판 열람권이 살아 있다** |
 | `ALLOWED_ORIGIN` | `wrangler.jsonc` vars | 기본 `https://musindang.com` |
 
 등록: Cloudflare 대시보드 → Workers & Pages → **musindang** → Settings → Variables and Secrets →
