@@ -1000,7 +1000,7 @@
       '<div class="year-item"><h4>' + esc(prof.year.label) + '</h4><p>' + prof.year.open + '</p></div>' +
       '<div class="year-item year-item--warn"><h4>조심할 것</h4><p>' + prof.year.watch + '</p></div>' +
       '</div></div>' +
-      '</div>' + lockHTML(prof, concern) +
+      '</div>' +
       '</section>' +
 
       /* 四 고민별 풀이 — 三과 함께 잠긴다(잠긴 동안 섹션째 접힌다) */
