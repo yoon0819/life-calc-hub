@@ -15,7 +15,7 @@
     PAYWALL_ENABLED: true,
 
     /* ---- 판매 단위: 고민 하나 = 3,900원 ----
-       한 번 산 고민의 풀이는 계속 열람(재열람 무료·무기한).
+       한 번 산 고민의 풀이는 결제일로부터 1년간 확인(재열람 무료).
        다른 고민을 고르면 그 고민은 새로 결제해야 열린다. */
     PAYWALL_UNIT: '고민 하나',
     PAYWALL_PRODUCT: '무신당 고민 풀이',
@@ -1015,7 +1015,7 @@
           : '<p>' + b.p + '</p>';
         return '<div class="block"><h4>' + b.h + '</h4>' + body + '</div>';
       }).join('') + '</div>' +
-      '<p class="acc-hint">' + (paid ? '다른 고민은 하나씩 따로 연단다. 산 고민은 계속 다시 볼 수 있고.' : '다른 고민으로 본 2027년도 접어 두었어. 눌러서 펼쳐 보거라.') + '</p>' +
+      '<p class="acc-hint">' + (paid ? '다른 고민은 하나씩 따로 연단다. 산 고민은 결제일로부터 1년간 다시 볼 수 있고.' : '다른 고민으로 본 2027년도 접어 두었어. 눌러서 펼쳐 보거라.') + '</p>' +
       '<div class="accordion">' + others + '</div>' +
       '</div>' +
       '</section>' +
@@ -1236,7 +1236,8 @@
       '</ul>' +
       '<p class="lock-note">' + esc(label) + ' 하나를 열면 三부터 ' + (asked ? '八' : '七') + '까지 이어서 펼쳐진다.</p>' +
       '<button class="btn btn--gold" data-act="unlock" data-concern="' + esc(key) + '"><span>' + priceOpen + '</span><span class="arrow">→</span></button>' +
-      '<p class="lock-keep">산 풀이는 계속 다시 볼 수 있다 · 다른 고민은 새로 결제한다</p>' +
+      '<p class="lock-period">서비스 제공기간: 결제 완료 즉시 제공 · 결제일로부터 1년간 확인 가능 (동일 기기·브라우저 기준, 브라우저 데이터 삭제 시 열람 제한)</p>' +
+      '<p class="lock-keep">산 풀이는 결제일로부터 1년간 다시 볼 수 있다 · 다른 고민은 새로 결제한다</p>' +
       ownedHTML(key) +
       '</div>';
   }
@@ -1664,6 +1665,7 @@
       '</div>' +
       '<h3 class="sheet-title" id="payTitle">어느 고민을 열까</h3>' +
       '<p class="sheet-desc" id="payDesc">고민 하나면 ' + CONFIG.PAYWALL_PRICE + '이란다.</p>' +
+      '<p class="sheet-period" id="payPeriod">서비스 제공기간: 결제 완료 즉시 제공 · 결제일로부터 1년간 확인 가능 (동일 기기·브라우저 기준, 브라우저 데이터 삭제 시 열람 제한)</p>' +
       '<div class="pkg-list" id="payPkgList"></div>' +
       '<div class="pay-second" id="paySecond" hidden></div>' +
       /* PG 연결 전 임시 접수 — 결제 버튼을 누르면 이 칸이 열린다 */
@@ -1718,7 +1720,7 @@
     if ($('#payTitle')) $('#payTitle').textContent = label + ' 풀이를 열까';
     if ($('#payDesc')) {
       $('#payDesc').textContent = '고민 하나면 ' + CONFIG.PAYWALL_PRICE +
-        '이란다. 산 풀이는 계속 열어 두고, 다른 고민은 새로 결제한다.';
+        '이란다. 산 풀이는 결제일로부터 1년간 열어 두고, 다른 고민은 새로 결제한다.';
     }
     var items = availableItems();
     if (!items.some(function (p) { return p.id === payPick.item; })) payPick.item = items[0].id;

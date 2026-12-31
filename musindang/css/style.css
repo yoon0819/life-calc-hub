@@ -696,6 +696,7 @@ b, strong { font-weight: 600; }
 .sheet-close { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); color: var(--paper-3); font-size: 13px; }
 .sheet-title { font-family: var(--serif); font-size: 22px; color: #fbf4e6; margin: 14px 0 6px; }
 .sheet-desc { font-size: 12px; line-height: 1.65; color: var(--paper-3); }
+.sheet-period { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: var(--paper-2); letter-spacing: -.01em; word-break: keep-all; }
 .pkg-list { display: grid; gap: 9px; margin: 16px 0 14px; }
 .pkg {
   position: relative; display: block; width: 100%; text-align: left;
@@ -1133,6 +1134,7 @@ body.sheet-open .screen--result { overflow: hidden; }
 
 /* 잠금 카드 — 고민 단위(산 고민 목록·열림 표식) */
 .lock-key { font-weight: 400; color: var(--gold-2); }
+.gate-lock .lock-period { font-size: 11.5px; line-height: 1.65; color: var(--paper-3); margin: 10px 0 0; }
 .gate-lock .lock-keep { font-size: 12.5px; line-height: 1.7; color: var(--paper-3); margin: 10px 0 0; }
 .gate-lock .lock-owned {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
