@@ -717,7 +717,8 @@ b, strong { font-weight: 600; }
 .pkg-off { font-size: 10px; color: #e0a08f; letter-spacing: .04em; }
 .pkg-name { display: block; font-family: var(--serif); font-size: 15.5px; color: #fbf4e6; line-height: 1.45; word-break: keep-all; }
 .pkg-inc { display: block; font-size: 11.5px; line-height: 1.6; color: var(--paper-3); margin-top: 5px; }
-.pkg-price { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
+.pkg-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 10px; }
+.pkg-price small { font-size: 11px; line-height: 1.5; color: var(--paper-2); letter-spacing: -.01em; word-break: keep-all; }
 .pkg-price b { font-family: var(--serif); font-size: 19px; color: var(--gold-2); }
 .pkg-price s { font-size: 11px; color: var(--paper-4); }
 .sheet-foot { padding-top: 4px; }

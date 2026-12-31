@@ -1730,7 +1730,7 @@
           '<span class="pkg-top"><span class="pkg-tag">' + p.tag + '</span></span>' +
           '<span class="pkg-name">' + p.name + '</span>' +
           '<span class="pkg-inc">' + p.includes + '</span>' +
-          '<span class="pkg-price"><b>' + won(p.price) + '원</b></span>' +
+          '<span class="pkg-price"><b>' + won(p.price) + '원</b><small class="pkg-immediate">결제 즉시 제공 · 1년간 확인 가능</small></span>' +
           '</button>';
       }).join('');
     }
